@@ -87,6 +87,7 @@
     overflow: function () { run([46, 53, 58, 62, 65, 69], .03, 3, .1); },
     secret: function () { run([70, 74, 77, 81, 84, 86, 89], .1, 2.2, .09, true); },
     star: function () { run([70 + Math.floor(Math.random() * 3) * 2], 0, .6, .06, true); },
+    stamp: function (t) { noise(t, .09, .7, "lowpass", 420, 1); voice(38, t, .16, .22); noise(t + .02, .05, .2, "bandpass", 1400, 2); },
     seal: function (t) { noise(t, .05, .5, "bandpass", 1200, 2); run([65, 72], .08, 1.4, .08, true); }
   };
   A.play = guard(function (name) {
@@ -126,6 +127,7 @@
   A.songPlaying = false;
   A.songStart = guard(function () {
     A.unlock();
+    if (P.video) P.video.pause(); // one source at a time
     A.songPlaying = true;
     if (C.LOCAL_SONG_ENABLED === true) {
       if (!localSong) {
@@ -156,10 +158,6 @@
       bus.gain.setTargetAtTime(0, ctx.currentTime, .12);
       setTimeout(function () { bus.disconnect(); }, 900);
     }
-  });
-  A.setCrackle = guard(function (on) {
-    P.save({ crackle: on });
-    if (crackleBus) crackleBus.gain.setTargetAtTime(on ? 1 : 0, ctx.currentTime, .05);
   });
 
   /* ---------- pocket radio: static fades into a chord as you get closer ---------- */

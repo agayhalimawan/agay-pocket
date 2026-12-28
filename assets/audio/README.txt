@@ -1,4 +1,5 @@
-Opsional: memutar lagu asli di turntable.
+Opsional: mengganti melodi ambient (tombol "café ambience" dan cadangan di turntable) dengan MP3 sendiri.
+Lagu utama di Side A tetap lewat player YouTube.
 
 1. Siapkan MP3 yang memang kamu miliki secara legal.
 2. Upload ke folder ini dengan nama song.mp3

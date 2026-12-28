@@ -6,12 +6,14 @@ window.POCKET_CONFIG = {
   MY_NAME: "Agay",
   HER_NAME: "Mica",
   WHATSAPP_NUMBER: "6285693934904",
+  DIRECT_WHATSAPP_ENABLED: true,          // false = no WhatsApp buttons, copy-only
 
   FAVORITE_SONG_TITLE: "What More Can I Say",
-  FAVORITE_SONG_ARTIST: "The Nantions",
+  FAVORITE_SONG_ARTIST: "The Notations",
   FAVORITE_SONG_SPOTIFY_URL: "",          // empty = open a Spotify search for title + artist
   SPOTIFY_TRACK_ID: "",                   // fill in to show the Spotify player
-  LOCAL_SONG_ENABLED: false,              // true only after uploading ./assets/audio/song.mp3
+  YOUTUBE_VIDEO_ID: "hDXheEiYqhc",        // the player on Side A; empty = ambient synth only
+  LOCAL_SONG_ENABLED: false,              // true = ambience plays ./assets/audio/song.mp3 instead of the synth
   LOCAL_SONG_PATH: "./assets/audio/song.mp3",
   SPOTIFY_BLEND_URL: "https://open.spotify.com/blend/taste-match/a276cd6abba8acf4?si=DxLKB54vQEycIcuHBMtktA&fallback=getapp&blendDecoration=5f9c38d2",
   RADIO_SECRET_FREQ: 102.7,
@@ -27,17 +29,31 @@ window.POCKET_CONFIG = {
     title: "A small parcel, handled with care.",
     warning: "warning: opening this box may cause senyum-senyum sendiri.",
     hint: "geser pitanya, atau tap bintangnya",
-    opened: "there you are."
+    opened: "there you are.",
+    certificate: { title: "Certificate of Keeping", curated: "CURATED FOR MICA", line: "One of one. Diterbitkan untuk pemilik senyum yang bersangkutan.", sign: "Agay", role: "sole curator" }
   },
 
   HOME: {
     greetings: { morning: "Good morning, Mica.", afternoon: "Good afternoon, Mica.", evening: "Good evening, Mica." },
     lines: {
-      morning: ["minum air dulu, mica. then we talk.", "bangunnya pelan-pelan aja. the world can wait five minutes."],
-      afternoon: ["today's forecast: 70% ngantuk, 30% butuh kopi susu, 100% masih lucu.", "udah makan siang beneran, atau cuma ngemil dengan percaya diri?"],
-      evening: ["hari ini udah cukup. kamu juga.", "lampunya sengaja aku redupin. sini, duduk dulu."]
+      morning: [
+        "minum air dulu, mica. kopi nggak dihitung, aku udah cek peraturannya.",
+        "selamat pagi buat kamu dan alarm yang kamu snooze tiga kali.",
+        "today's plan: bangun, minum, lucu. dua dari tiga biasanya otomatis."
+      ],
+      afternoon: [
+        "today's forecast: 70% ngantuk, 30% butuh kopi susu, 100% masih lucu.",
+        "jam rawan ketiduran. kalau merem lima menit, aku pura-pura nggak lihat.",
+        "udah makan siang beneran, atau cuma ngemil dengan percaya diri?"
+      ],
+      evening: [
+        "hari ini udah cukup, mica. sisanya biar besok yang urus.",
+        "lampunya sengaja aku redupin. sini, duduk dulu.",
+        "kalau hari ini nyebelin, cerita. kalau hari ini bagus, cerita juga."
+      ]
     },
     heroCaption: "mood: slightly pouty, holding a torch just for you.",
+    ambience: "café ambience",
     modules: [
       { id: "bear", no: "01", code: "CORNER.BEAR", title: "The café window", note: "he waves with his eyes", art: "teddy" },
       { id: "box", no: "02", code: "BLIND.BOX", title: "Brass claw showcase", note: "enam teman, satu rahasia", art: "fig-02" },
@@ -55,28 +71,29 @@ window.POCKET_CONFIG = {
     intro: "Usap kepalanya. He pretends not to like it.",
     phases: { dawn: "DAWN", morning: "MORNING", day: "DAY", golden: "GOLDEN HOUR", night: "NIGHT" },
     idle: {
-      dawn: "kamu bangun jam segini? respect. atau belum tidur?",
-      morning: "table for two, by the window. aku udah tag kursinya.",
-      day: "siang-siang gini enaknya duduk yang ada AC-nya.",
-      golden: "the light is doing its thing. kamu juga.",
-      night: "obornya aku nyalain terus, biar kamu gampang nemu aku."
+      dawn: "jam segini kamu bangun, atau belum tidur? jawab jujur, aku pegang obor.",
+      morning: "udah minum air? aku tungguin. aku beruang, waktuku banyak.",
+      day: "table for two, dekat jendela. yang ngantuk boleh nyender.",
+      golden: "cahayanya lagi bagus. kebetulan kamu juga.",
+      night: "obornya aku nyalain terus. just in case kamu butuh ditemenin."
     },
     pat: [
       "hmm. fine. lima menit lagi.",
+      "itu cemberutmu atau cemberutku? mirip soalnya.",
       "jangan berhenti. i mean, terserah sih.",
       "this is not a smile. ini cuma pencahayaan.",
-      "telinga kiri sedikit. yes. there.",
-      "reputasiku sebagai beruang serius: selesai."
+      "kalau kamu lagi manyun, aku manyun juga. biar kamu nggak sendirian.",
+      "telinga kiri sedikit. yes. there."
     ],
     latte: [
-      "extra Biscoff. karena kamu nggak pernah setengah-setengah.",
-      "masih panas. tiup dulu, jangan sok kuat.",
-      "kopi susu solves 80% of things. sisanya tidur."
+      "extra Biscoff, karena kamu nggak pernah setengah-setengah.",
+      "habis ini air putih. deal? aku catat.",
+      "masih panas. tiup dulu, jangan sok kuat."
     ],
     cookie: [
       "satu buat aku, satu buat kamu, sisanya kita debatin.",
-      "crumbs on the overalls. worth it.",
-      "ini bukan ngemil, ini quality control."
+      "remahnya di overall aku, buktinya di pipi kamu.",
+      "ini quality control. kita berdua sangat berdedikasi."
     ],
     latteLabel: "Biscoff latte",
     cookieLabel: "Choco cookie",
@@ -92,7 +109,7 @@ window.POCKET_CONFIG = {
     polaroid: {
       title: "Secret Polaroid",
       caption: "corner table, 100% affection",
-      note: "He finally admitted it: you are his favourite regular. Fotonya aku simpan di archive ya."
+      note: "Akhirnya dia ngaku: kamu pelanggan favoritnya. Fotonya aku simpan di archive, jangan bilang dia."
     }
   },
 
@@ -106,30 +123,33 @@ window.POCKET_CONFIG = {
     locked: "still in the box",
     secretLocked: "a velvet pedestal, reserved. ask the felt star.",
     claim: "Claim it with Agay",
+    claimCopy: "Copy this claim",
     claimMessage: "Hi Agay, aku mau tukar voucher ini:",
+    pass: { flip: "See voucher pass", back: "Back to the card", label: "VOUCHER PASS", admits: "ADMITS TWO · NO EXPIRY",
+      stamp: "Stamp as redeemed", unstamp: "Remove stamp", mark: "REDEEMED", toast: "Stamped. Resmi, sah, dan dikenang." },
     cards: [
       { id: "fig-01", no: "NO. 01", name: "The Quiet Barista", rarity: "RARE",
         note: "He knows your order. He just likes hearing you say it.",
-        voucher: "Iced Latte & Pastry Run", terms: "Aku yang jemput, aku yang antre. Kamu tinggal nunjuk pastry-nya." },
+        voucher: "Iced Biscoff Latte & Pastry Run", terms: "Aku yang antre, kamu yang nunjuk pastry. Boleh nunjuk dua. Tiga kalau kita sepakat nggak bahas." },
       { id: "fig-02", no: "NO. 02", name: "Sleepy Beans", rarity: "STANDARD",
         note: "Technically packaging. Emotionally, your 9 a.m. face.",
-        voucher: "Late-Night Drive & Playlist", terms: "You pick the songs, no skip, no judgement. Aku yang nyetir." },
+        voucher: "Late-Night Drive + Aux Cord Control", terms: "Lagunya full kuasa kamu, no skip dari aku. Kalau kamu ketiduran, aku pelanin volumenya." },
       { id: "fig-03", no: "NO. 03", name: "Fragile, Allegedly", rarity: "STANDARD",
         note: "Sok galak, padahal kardus. Reminds me of someone.",
-        voucher: "Pick Any Movie Night", terms: "Film apa pun, termasuk yang sudah kita tonton tiga kali." },
+        voucher: "Any Movie Night Pick", terms: "Film apa pun, termasuk yang sudah tiga kali. Aku janji nggak nanya “ini siapa?” lebih dari sekali." },
       { id: "fig-04", no: "NO. 04", name: "Rain Check Dino", rarity: "RARE",
         note: "Boleh nangis sebentar. The raincoat is for afterwards.",
-        voucher: "Unconditional Hug Pass", terms: "No explanation needed. Berlaku kapan saja, nggak ada expired-nya." },
+        voucher: "100% Unconditional Hug & No-Nagging Pass", terms: "Satu pelukan penuh, nol ceramah. Nggak perlu alasan, nggak perlu penjelasan." },
       { id: "fig-05", no: "NO. 05", name: "Beanie Weather", rarity: "STANDARD",
         note: "Dressed for a cold day that never came. Committed anyway.",
-        voucher: "Dessert Hunt", terms: "Tiga tempat, satu malam, satu juara. Jurinya kamu." },
+        voucher: "Emergency Dessert / Midnight Snack Delivery", terms: "Kirim satu kata: “darurat”. Aku datang bawa yang manis, dan mungkin martabak." },
       { id: "fig-06", no: "NO. 06", name: "Carry-On Bear", rarity: "COLLECTOR'S",
         note: "Some people carry a bag. Some people are the bag.",
-        voucher: "Photobooth Session", terms: "Two strips: satu yang niat, satu yang muka jelek." }
+        voucher: "Vintage Photobooth Strip Session", terms: "Dua strip: satu yang niat, satu yang muka jelek. Yang jelek aku simpan di dompet." }
     ],
     secret: { id: "hibiscus", no: "NO. 07", name: "Golden Hibiscus", rarity: "SECRET",
       note: "Not for sale, not in the machine. Cuma buat yang iseng ngetuk bintang lima kali.",
-      voucher: "One Open Wish", terms: "Satu permintaan bebas. Aku nggak akan tanya kenapa." }
+      voucher: "One Open Wish", terms: "Satu permintaan bebas. Nggak akan aku tanya kenapa, paling cuma jam berapa." }
   },
 
   RECEIPT: {
@@ -176,12 +196,12 @@ window.POCKET_CONFIG = {
       near: "warmer. pelan-pelan muternya.",
       locked: "SIGNAL LOCKED",
       noteTitle: "you're listening to Agay FM",
-      note: "Kalau kamu nemu frekuensi ini, berarti kamu tipe orang yang mutar semua tombol sampai mentok. Same. Mungkin itu kenapa kita nyambung. Request lagu dibuka 24 jam, tapi cuma untuk satu pendengar."
+      note: "Kamu lagi dengerin Agay FM, satu-satunya stasiun dengan satu pendengar tetap. Laporan malam ini: lalu lintas lancar, cuaca cerah, dan penyiarnya masih mikirin kamu di tengah jam kerja. Request lagu dibuka 24 jam. Kalau nggak bisa tidur, nggak perlu cari alasan buat nelepon."
     },
     foil: {
       hint: "Gosok pelan. No coin needed.",
       title: "a promise, in writing",
-      note: "Kalau harimu berantakan, telepon aku. Aku nggak akan langsung kasih solusi. Aku bakal tanya dulu: mau didengerin, atau mau dibeliin makanan?",
+      note: "Aku janji: kalau harimu berantakan, aku nggak buru-buru kasih solusi. Aku tanya dulu, kamu mau didengerin, dipeluk, atau dibeliin makan. Boleh pilih semua.",
       reset: "press a new foil"
     },
     torch: {
@@ -201,7 +221,13 @@ window.POCKET_CONFIG = {
   VINYL: {
     title: "Our side A, side B",
     intro: "our taste in songs: soulmates atau chaotic good? flip sleeve.",
-    engineNote: "Yang berputar di sini melodi orisinal buatan app ini. Lagu aslinya ada di Spotify.",
+    engineNote: "Tap play di videonya. Piringan dan jarumnya ikut sendiri.",
+    lyric: ["Early in the morning, baby", "I tell you, “I love you so much”", "What more can I say?"],
+    streamTitle: "OFFICIAL RECORD STREAM",
+    loading: "menyiapkan piringan…",
+    offline: "Videonya lagi nggak bisa diputar di sini. Turntable-nya masih bisa main melodi kecil, atau buka lagunya langsung.",
+    synthPlay: "Play ambient vinyl synth",
+    synthStop: "Stop ambient synth",
     blendNote: "Scan dari HP lain, atau langsung buka dari sini. Let's see how compatible our bad taste is.",
     ticketCaption: "one blend, two listeners"
   },
@@ -218,6 +244,7 @@ window.POCKET_CONFIG = {
       { id: "missing", label: "Missing you" },
       { id: "hungry", label: "Hungry" }
     ],
+    saveCopy: "Save & copy message",
     noReceipt: "belum ada struk terlampir",
     archiveEmpty: "Belum ada catatan. Halaman pertama selalu yang paling susah."
   },
@@ -226,9 +253,10 @@ window.POCKET_CONFIG = {
     seal: "Sealed. Break it gently.",
     body: [
       "Mica,",
-      "kamu ngetuk bintang kecil ini lima kali. Nggak ada yang nyuruh. Itu persis alasan aku selipin satu rahasia di sini: aku tahu kamu bakal nemu.",
-      "Semua yang ada di kotak ini aku pilih pelan-pelan, sambil mikirin kamu bakal berhenti di bagian mana dan senyum di bagian mana.",
-      "Simpan bunganya. It doesn't wilt, and neither does this."
+      "lima kali ketuk. Aku udah nebak kamu nggak akan tahan lihat bintang yang agak mencurigakan, makanya suratnya aku simpan di sini.",
+      "Ada hal-hal yang gampang aku rasain tapi susah aku ucapin langsung. Jadi aku bikin kotak ini: beruang yang jagain obor, mesin capit yang diam-diam berpihak ke kamu, dan enam voucher yang beneran bisa kamu tagih.",
+      "Di hari yang bagus, semoga ini bikin kamu senyum. Di hari yang capek, semoga kamu ingat ada satu orang yang obornya selalu nyala buat kamu.",
+      "Nggak usah dibalas panjang. Kabarin aja kalau kamu udah makan."
     ],
     sign: "Agay"
   }

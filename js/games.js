@@ -131,7 +131,7 @@
         ["books", "cloud"].forEach(function (id) { propNodes[id] = el("div.prop." + id, { hidden: S.props.indexOf(id) < 0 }, propArt(id)); });
         scene = el("div.scene.brass", {},
           el("div.arch", {}, el("i.sun"), el("i.stars"), P.svg("0 0 400 120", '<path d="M0 120V84q40-22 84-8 40-40 92-14 52-34 100 2 62-26 124 12v44z"/>', "hills"), el("i.mullion")),
-          el("i.torchglow"), el("i.sill"), propNodes.books, propNodes.cloud, el("i.contact"), wrap, phaseTag, P.woven());
+          el("i.torchglow"), P.dust(9), el("i.sill"), propNodes.books, propNodes.cloud, el("i.contact"), wrap, phaseTag, P.woven());
         bubble = el("p.bubble", { "aria-live": "polite" });
         needle = el("i.needle"); value = el("b");
         root.append(scene, bubble,
@@ -179,15 +179,45 @@
     return card;
   }
   P.showCard = function (c, onclose) {
-    var v = C.BOX;
-    P.modal(c.no, [
-      foil(el("div.excard.brass" + (c.id === "hibiscus" ? ".gold" : ""), {},
-        el("div.excard-top", {}, P.woven(c.no), el("span.rarity", {}, c.rarity)),
-        el("div.plinth", {}, P.pic(c.id, c.name)),
-        el("h3", {}, c.name), el("p", {}, c.note))),
-      el("div.voucher", {}, el("span.label", {}, "VOUCHER"), el("strong", {}, c.voucher), el("p", {}, c.terms)),
-      el("a.btn.primary.wide", { href: P.waLink(v.claimMessage + "\n" + c.no + " · " + c.voucher), target: "_blank", rel: "noopener noreferrer" }, P.icon("send"), v.claim)
-    ], { onclose: onclose, bare: true });
+    var v = C.BOX, T = v.pass, gold = c.id === "hibiscus" ? ".gold" : "";
+    var claim = v.claimMessage + "\n" + c.no + " · " + c.voucher;
+    var mark = el("div.stampmark", { "aria-hidden": "true" }), stampBtn = el("button.btn.stampbtn", { onclick: toggle });
+    var front = el("div.cardface.front", {}, foil(el("div.excard.brass" + gold, {},
+      el("div.excard-top", {}, P.woven(c.no), el("span.rarity", {}, c.rarity)),
+      el("div.plinth", {}, P.pic(c.id, c.name)),
+      el("h3", {}, c.name), el("p", {}, c.note), el("i.glint"))));
+    var back = el("div.cardface.rear", { inert: true }, foil(el("div.excard.pass.brass" + gold, {},
+      el("div.excard-top", {}, P.woven(c.no), el("span.rarity", {}, T.label)),
+      el("div.pass-main", {}, el("h3", {}, c.voucher), el("p", {}, c.terms)),
+      el("div.pass-stub", {}, el("div.cutline"), el("span.label", {}, T.admits), P.barcode(+c.no.slice(-2)), mark),
+      stampBtn)));
+    var flip = el("div.flip.cardflip", {}, front, back);
+    var turnBtn = el("button.btn.primary", { onclick: function () { P.audio.play("whoosh"); turn(!flip.classList.contains("turned")); } }, "");
+
+    function turn(on) {
+      flip.classList.toggle("turned", on); front.inert = on; back.inert = !on;
+      P.clear(turnBtn).append(P.icon("flip"), on ? T.back : T.flip);
+    }
+    function paint() {
+      var at = S.stamps[c.id];
+      P.clear(mark); mark.hidden = !at;
+      if (at) mark.append(el("b", {}, T.mark), el("span", {}, P.receipt.when(at).slice(0, 10)), el("span", {}, C.APP_TITLE));
+      P.clear(stampBtn).append(P.icon("stamp"), at ? T.unstamp : T.stamp);
+      stampBtn.setAttribute("aria-pressed", String(!!at));
+    }
+    function toggle() {
+      var next = Object.assign({}, S.stamps);
+      if (next[c.id]) delete next[c.id]; else next[c.id] = Date.now();
+      P.save({ stamps: next }); paint(); P.views.box.refresh();
+      if (next[c.id]) { P.audio.play("stamp"); P.toast(T.toast); P.motesFrom(mark, 8); } else P.audio.play("tap");
+    }
+    turn(false); paint();
+    P.modal(c.no, [flip, el("div.row", {}, turnBtn, P.claimButton(claim))], { onclose: onclose, bare: true });
+  };
+  // WhatsApp link, or a copy button when DIRECT_WHATSAPP_ENABLED is false
+  P.claimButton = function (msg) {
+    if (C.DIRECT_WHATSAPP_ENABLED === false) return el("button.btn", { onclick: function () { P.copy(msg, "Claim copied"); } }, P.icon("copy"), C.BOX.claimCopy);
+    return el("a.btn", { href: P.waLink(msg), target: "_blank", rel: "noopener noreferrer" }, P.icon("send"), C.BOX.claim);
   };
 
   P.views.box = (function () {
@@ -306,7 +336,7 @@
           onclick: function () { P.audio.play("tap"); if (has) P.showCard(c); else P.toast(secret ? V.secretLocked : V.locked); }
         }, el("span.slot-no", {}, c.no), el("span.slot-art", {}, P.pic(c.id, "")),
           el("span.slot-name", {}, has ? c.name : secret ? "Golden Hibiscus" : "Still boxed"),
-          el("span.slot-sub", {}, has ? c.voucher : secret ? "reserved" : "not yet met")));
+          el("span.slot-sub", {}, has ? c.voucher : secret ? "reserved" : "not yet met"), has && S.stamps[c.id] ? el("span.slot-stamp", {}, V.pass.mark) : null));
       });
       if (S.polaroid) shelf.append(el("button.slot.has.brass.pedestal", { onclick: P.showPolaroid }, el("span.slot-no", {}, "KEEPSAKE"),
         el("span.slot-art", {}, P.pic("hero-bear", "")), el("span.slot-name", {}, C.BEAR.polaroid.title), el("span.slot-sub", {}, C.BEAR.polaroid.caption)));
@@ -363,7 +393,7 @@
         prev = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
       },
       leave: function () { cancelAnimationFrame(raf); held = 0; },
-      refresh: renderShelf
+      refresh: function () { if (shelf) renderShelf(); }
     };
   })();
 
@@ -524,7 +554,7 @@
       sub.textContent = over ? V.overflowNote : V.hint;
     }
     function loop(now) {
-      var dt = Math.min(.05, (now - prev) / 1000); prev = now;
+      var dt = Math.max(0, Math.min(.05, (now - prev) / 1000)); prev = now;
       pct = holding ? Math.min(100, pct + 38 * dt) : Math.max(0, pct - 30 * dt);
       if (pct === 100 && !over) { over = true; holding = false; P.audio.play("overflow"); P.motesFrom(bear, 22); }
       render();

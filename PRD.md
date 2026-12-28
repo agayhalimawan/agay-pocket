@@ -15,12 +15,12 @@ Kado interaktif kelas kolektor: perpaduan vintage café scrapbook, artisan vinyl
 Serif editorial untuk judul, sans humanis untuk isi, monospace untuk label katalog. Semua font sistem. Kontras teks minimal 4.5:1.
 
 ## Modul
-0. **Parcel**: geser pita atau tap bintang; sekaligus membuka izin audio iOS.
+0. **Parcel**: geser pita atau tap bintang; sekaligus membuka izin audio iOS. Disusul Collector's Certificate.
 1. **CORNER.BEAR**: jendela kafe mengikuti jam HP, usap kepala (+6), sajian, enam properti. Affection 100% membuka Secret Polaroid.
-2. **BLIND.BOX**: mesin capit `requestAnimationFrame` (dt ≤ 0.05 s), berhasil dalam 1–2 drop. Enam kartu foil dengan voucher, Archive Shelf, dan NO. 07.
+2. **BLIND.BOX**: mesin capit `requestAnimationFrame` (dt ≤ 0.05 s), berhasil dalam 1–2 drop. Enam kartu foil yang bisa dibalik ke Voucher Pass dan distempel, Archive Shelf, dan NO. 07.
 3. **CAFE.RECEIPT**: empat pilihan, struk bergerigi, PNG 3× via canvas, lampirkan ke diary.
 4. **SECRET.DESK**: radio (102.7 FM), kartu gosok (≥ 45%), torch meter dan KEEP OUT.
-5. **VINYL.BLEND**: Side A turntable dengan melodi orisinal dan link Spotify; Side B QR Spotify Blend asli, salin link, simpan tiket.
+5. **VINYL.BLEND**: Side A turntable yang mengikuti player YouTube (*What More Can I Say*, The Notations) dengan cadangan synth; Side B QR Spotify Blend asli, salin link, simpan tiket.
 6. **DIARY.LOG**: lima mood, catatan, lampiran, arsip lokal, kirim ke WhatsApp.
 7. **Easter egg**: bintang flanel 5× membuka NO. 07 Golden Hibiscus dan surat tersegel.
 

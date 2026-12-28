@@ -8,7 +8,7 @@
   var KEY = "agay-mica-pocket:v1";
   var DEFAULTS = {
     theme: "oat", sound: true, affection: 0, props: [], polaroid: false, cards: [], hibiscus: false,
-    drops: 0, picks: {}, receipt: null, receiptCount: 0, radio: false, foil: false, crackle: true,
+    drops: 0, picks: {}, receipt: null, receiptCount: 0, radio: false, foil: false, stamps: {}, crackle: true,
     mood: "cozy", draft: "", attach: false, entries: []
   };
   var state = {};
@@ -89,6 +89,7 @@
     power: '<path d="M12 4v7.5"/><path d="M7.5 6.7a7 7 0 1 0 9 0"/>',
     drawer: '<path d="M4.5 5h15v14.5h-15z"/><path d="M4.5 12.2h15M10.5 8.6h3M10.5 15.8h3"/>',
     replay: '<path d="M5 12a7 7 0 1 0 2.3-5.2"/><path d="M7.5 3.5v3.7h3.7"/>',
+    stamp: '<path d="M9.5 13.5c.8-2.5-1.5-4-1.5-6a4 4 0 0 1 8 0c0 2-2.3 3.5-1.5 6h3a2 2 0 0 1 2 2v1.5h-15V15.5a2 2 0 0 1 2-2z"/><path d="M5.5 20h13"/>',
     check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
     cozy: '<path d="M5 9.5h11v5a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z"/><path d="M16 10.5h1.5a2 2 0 0 1 0 4H16"/><path d="M8.5 6.5c-.7-1 .7-1.5 0-2.5m4 2.5c-.7-1 .7-1.5 0-2.5"/>',
     sleepy: '<path d="M18.5 14.5A7.5 7.5 0 1 1 10 5a6 6 0 0 0 8.5 9.5Z"/><path d="M15 5h4l-4 4.5h4"/>',
@@ -192,6 +193,20 @@
       ], { duration: 1200 + Math.random() * 1100, delay: Math.random() * 220, easing: "cubic-bezier(.22,1,.36,1)", fill: "both" });
       anim.onfinish = m.remove.bind(m);
     }
+  };
+  // Slow drifting dust for a scene. CSS animates it and hides it under reduced motion.
+  P.dust = function (count) {
+    var box = P.el("div.dust", { "aria-hidden": "true" });
+    for (var i = 0; i < count; i++) {
+      var size = 2 + Math.random() * 2.5;
+      box.append(P.el("i", {}, ""));
+      var st = box.lastChild.style;
+      st.left = Math.random() * 100 + "%"; st.top = 20 + Math.random() * 80 + "%";
+      st.width = st.height = size + "px";
+      st.setProperty("--dx", (Math.random() * 60 - 30) + "px");
+      st.animationDuration = 13 + Math.random() * 12 + "s"; st.animationDelay = -Math.random() * 25 + "s";
+    }
+    return box;
   };
   P.motesFrom = function (node, count) {
     var r = node.getBoundingClientRect();
