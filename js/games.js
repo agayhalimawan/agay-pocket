@@ -52,29 +52,23 @@
     return h >= 5 && h < 8 ? "dawn" : h >= 8 && h < 11 ? "morning" : h >= 11 && h < 16 ? "day" : h >= 16 && h < 19 ? "golden" : "night";
   };
 
-  P.views.bear = (function () {
-    var B = C.BEAR, scene, wrap, bubble, needle, value, phaseTag, propNodes = {}, skyTimer, blushTimer, lastPat = 0;
-
-    function say(t) { bubble.textContent = t; if (!P.calm() && bubble.animate) bubble.animate([{ opacity: 0, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }], { duration: 420, easing: "cubic-bezier(.22,1,.36,1)" }); }
-    function sky() {
-      var p = P.phase();
-      scene.setAttribute("data-phase", p);
-      phaseTag.textContent = B.phases[p];
+  /* The bear in the window, shared by CORNER.BEAR and the laptop wing. say(text) receives his lines. */
+  var lastPat = 0;
+  function love(n) {
+    P.save({ affection: Math.min(100, S.affection + n) });
+    if (S.affection === 100 && !S.polaroid) {
+      P.save({ polaroid: true });
+      setTimeout(function () { P.audio.play("prize"); P.showPolaroid(); }, 700);
     }
-    function gauge() {
-      needle.style.left = S.affection + "%";
-      value.textContent = S.affection + "%";
-      needle.parentNode.setAttribute("aria-valuenow", S.affection);
-    }
-    function love(n) {
-      var before = S.affection;
-      P.save({ affection: Math.min(100, before + n) });
-      gauge();
-      if (S.affection === 100 && !S.polaroid) {
-        P.save({ polaroid: true });
-        setTimeout(function () { P.audio.play("prize"); P.showPolaroid(); }, 700);
-      }
-    }
+  }
+  function propArt(id) {
+    if (id === "glasses") return P.svg("0 0 200 80", '<g fill="rgba(255,255,255,.12)" stroke="#2b1f1a" stroke-width="7"><circle cx="50" cy="40" r="35"/><circle cx="150" cy="40" r="35"/><path d="M85 36q15-12 30 0" fill="none"/></g><path d="M30 26q8-10 20-10M130 26q8-10 20-10" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".6"/>');
+    if (id === "cloud") return P.svg("0 0 100 90", '<path d="M24 50a15 15 0 0 1 2-30 22 22 0 0 1 42-4 17 17 0 0 1 8 34z" fill="#f3ede4" stroke="#6b5a52" stroke-width="2.5" stroke-linejoin="round"/><g class="rain" stroke="#8195a6" stroke-width="3" stroke-linecap="round"><path d="m32 60-4 10"/><path d="m50 62-4 12"/><path d="m68 60-4 10"/></g>');
+    return P.pic(id, "");
+  }
+  P.bearScene = function (say) {
+    var B = C.BEAR, propNodes = {}, blushTimer, phaseTag = el("span.phase"), travel = 0, last = null;
+    var wrap = el("div.bear", {}, P.pic("hero-bear", C.HER_NAME + "'s corner bear, holding a torch", { eager: true }), el("i.cheek.l"), el("i.cheek.r"));
     function pat(x, y) {
       var now = Date.now();
       if (now - lastPat < 420) return;
@@ -84,70 +78,72 @@
       blushTimer = setTimeout(function () { wrap.classList.remove("blush"); }, 1800);
       if (Math.random() < .45 || S.affection <= 6) say(P.pick(B.pat));
     }
-    function serve(kind) {
-      P.audio.play(kind === "latte" ? "pour" : "crunch");
-      say(P.pick(B[kind])); love(4);
-      var plate = el("div.served", {}, P.pic(kind === "latte" ? "latte" : "cookies", ""),
-        kind === "latte" ? P.svg("0 0 60 60", '<path d="M18 54c-8-12 8-18 0-32M32 52c-8-12 8-18 0-34M46 54c-8-12 8-18 0-32"/>', "steam") : null);
-      scene.querySelectorAll(".served").forEach(function (n) { n.remove(); });
-      scene.append(plate);
-      setTimeout(function () { plate.classList.add("gone"); setTimeout(function () { plate.remove(); }, 600); }, 3600);
+    function patHead() { var r = zone.getBoundingClientRect(); pat(r.left + r.width / 2, r.top + r.height / 3); }
+    var zone = el("button.patzone", { "aria-label": "Pat the bear's head",
+      onpointerdown: function (e) { last = [e.clientX, e.clientY]; travel = 0; try { zone.setPointerCapture(e.pointerId); } catch (x) { /* fine */ } },
+      onpointermove: function (e) {
+        if (!last) return;
+        travel += Math.hypot(e.clientX - last[0], e.clientY - last[1]); last = [e.clientX, e.clientY];
+        if (travel > 70) { travel = 0; pat(e.clientX, e.clientY); }
+      },
+      onpointerup: function () { last = null; }, onpointercancel: function () { last = null; },
+      onclick: function (e) { if (e.clientX || e.clientY) pat(e.clientX, e.clientY); else patHead(); } });
+    B.props.forEach(function (p) { propNodes[p.id] = el("div.prop." + p.id, {}, propArt(p.id)); });
+    ["glasses", "bow", "hibiscus", "star"].forEach(function (id) { if (propNodes[id]) wrap.append(propNodes[id]); });
+    wrap.append(zone);
+    var scene = el("div.scene.brass", {},
+      el("div.arch", {}, el("i.sun"), el("i.stars"), P.svg("0 0 400 120", '<path d="M0 120V84q40-22 84-8 40-40 92-14 52-34 100 2 62-26 124 12v44z"/>', "hills"), el("i.mullion")),
+      el("i.torchglow"), P.dust(9), el("i.sill"), propNodes.books || null, propNodes.cloud || null, el("i.contact"), wrap, phaseTag, P.woven());
+    function dress() { Object.keys(propNodes).forEach(function (id) { propNodes[id].hidden = S.props.indexOf(id) < 0; }); }
+    P.watch(function (patch) { if (patch.props) dress(); });
+    dress();
+    return {
+      node: scene, say: say, patHead: patHead,
+      sky: function () { var p = P.phase(); scene.setAttribute("data-phase", p); phaseTag.textContent = B.phases[p]; },
+      serve: function (kind) {
+        P.audio.play(kind === "latte" ? "pour" : "crunch");
+        say(P.pick(B[kind])); love(4);
+        var plate = el("div.served", {}, P.pic(kind === "latte" ? "latte" : "cookies", ""),
+          kind === "latte" ? P.svg("0 0 60 60", '<path d="M18 54c-8-12 8-18 0-32M32 52c-8-12 8-18 0-34M46 54c-8-12 8-18 0-32"/>', "steam") : null);
+        scene.querySelectorAll(".served").forEach(function (n) { n.remove(); });
+        scene.append(plate);
+        setTimeout(function () { plate.classList.add("gone"); setTimeout(function () { plate.remove(); }, 600); }, 3600);
+      }
+    };
+  };
+  P.gauge = function () {
+    var needle = el("i.needle"), value = el("b"), scale = el("div.gauge-scale", { role: "meter", "aria-label": "Affection", "aria-valuemin": 0, "aria-valuemax": 100 }, needle);
+    function paint(patch) {
+      if (patch && patch.affection === undefined) return;
+      needle.style.left = S.affection + "%"; value.textContent = S.affection + "%"; scale.setAttribute("aria-valuenow", S.affection);
     }
-    function propArt(id) {
-      if (id === "glasses") return P.svg("0 0 200 80", '<g fill="rgba(255,255,255,.12)" stroke="#2b1f1a" stroke-width="7"><circle cx="50" cy="40" r="35"/><circle cx="150" cy="40" r="35"/><path d="M85 36q15-12 30 0" fill="none"/></g><path d="M30 26q8-10 20-10M130 26q8-10 20-10" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".6"/>');
-      if (id === "cloud") return P.svg("0 0 100 90", '<path d="M24 50a15 15 0 0 1 2-30 22 22 0 0 1 42-4 17 17 0 0 1 8 34z" fill="#f3ede4" stroke="#6b5a52" stroke-width="2.5" stroke-linejoin="round"/><g class="rain" stroke="#8195a6" stroke-width="3" stroke-linecap="round"><path d="m32 60-4 10"/><path d="m50 62-4 12"/><path d="m68 60-4 10"/></g>');
-      return P.pic(id, "");
-    }
-    function toggle(id, btn) {
-      var on = S.props.indexOf(id) < 0;
-      P.save({ props: on ? S.props.concat(id) : S.props.filter(function (p) { return p !== id; }) });
-      btn.setAttribute("aria-pressed", on); propNodes[id].hidden = !on;
-      P.audio.play("tap");
-    }
+    P.watch(paint); paint();
+    return el("div.gauge", {}, el("div.gauge-top", {}, el("span.label", {}, "AFFECTION"), value), scale);
+  };
 
+  P.views.bear = (function () {
+    var B = C.BEAR, bear, bubble, skyTimer;
+    function say(t) { bubble.textContent = t; if (!P.calm() && bubble.animate) bubble.animate([{ opacity: 0, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }], { duration: 420, easing: "cubic-bezier(.22,1,.36,1)" }); }
     return {
       build: function (root) {
         header(root, "01", "CORNER.BEAR", B.title, B.intro);
-        phaseTag = el("span.phase");
-        wrap = el("div.bear", {}, P.pic("hero-bear", C.HER_NAME + "'s corner bear, holding a torch", { eager: true }),
-          el("i.cheek.l"), el("i.cheek.r"));
-        ["glasses", "bow", "hibiscus", "star"].forEach(function (id) {
-          propNodes[id] = el("div.prop." + id, { hidden: S.props.indexOf(id) < 0 }, propArt(id)); wrap.append(propNodes[id]);
-        });
-        var travel = 0, last = null;
-        var zone = el("button.patzone", { "aria-label": "Pat the bear's head",
-          onpointerdown: function (e) { last = [e.clientX, e.clientY]; travel = 0; try { zone.setPointerCapture(e.pointerId); } catch (x) { /* fine */ } },
-          onpointermove: function (e) {
-            if (!last) return;
-            travel += Math.hypot(e.clientX - last[0], e.clientY - last[1]); last = [e.clientX, e.clientY];
-            if (travel > 70) { travel = 0; pat(e.clientX, e.clientY); }
-          },
-          onpointerup: function () { last = null; }, onpointercancel: function () { last = null; },
-          onclick: function (e) {
-            var r = zone.getBoundingClientRect();
-            pat(e.clientX || r.left + r.width / 2, e.clientY || r.top + r.height / 3);
-          } });
-        wrap.append(zone);
-        ["books", "cloud"].forEach(function (id) { propNodes[id] = el("div.prop." + id, { hidden: S.props.indexOf(id) < 0 }, propArt(id)); });
-        scene = el("div.scene.brass", {},
-          el("div.arch", {}, el("i.sun"), el("i.stars"), P.svg("0 0 400 120", '<path d="M0 120V84q40-22 84-8 40-40 92-14 52-34 100 2 62-26 124 12v44z"/>', "hills"), el("i.mullion")),
-          el("i.torchglow"), P.dust(9), el("i.sill"), propNodes.books, propNodes.cloud, el("i.contact"), wrap, phaseTag, P.woven());
         bubble = el("p.bubble", { "aria-live": "polite" });
-        needle = el("i.needle"); value = el("b");
-        root.append(scene, bubble,
-          el("div.gauge", {}, el("div.gauge-top", {}, el("span.label", {}, "AFFECTION"), value),
-            el("div.gauge-scale", { role: "meter", "aria-label": "Affection", "aria-valuemin": 0, "aria-valuemax": 100 }, needle)),
+        bear = P.bearScene(say);
+        root.append(el("div.corner-desk", {}, bear.node, el("div", {}, bubble, P.gauge(),
           el("div.row.treats", {},
-            el("button.btn.treat", { onclick: function () { serve("latte"); } }, P.pic("latte", ""), B.latteLabel),
-            el("button.btn.treat", { onclick: function () { serve("cookie"); } }, P.pic("cookies", ""), B.cookieLabel)),
+            el("button.btn.treat", { onclick: function () { bear.serve("latte"); } }, P.pic("latte", ""), B.latteLabel),
+            el("button.btn.treat", { onclick: function () { bear.serve("cookie"); } }, P.pic("cookies", ""), B.cookieLabel)),
           el("h2", {}, B.propsTitle),
           el("div.props", {}, B.props.map(function (p) {
-            var b = el("button.propbtn", { "aria-pressed": String(S.props.indexOf(p.id) >= 0), onclick: function () { toggle(p.id, b); } },
-              el("span.propart", {}, propArt(p.id)), p.label);
+            var b = el("button.propbtn", { "aria-pressed": String(S.props.indexOf(p.id) >= 0), onclick: function () {
+              var on = S.props.indexOf(p.id) < 0;
+              P.save({ props: on ? S.props.concat(p.id) : S.props.filter(function (x) { return x !== p.id; }) });
+              b.setAttribute("aria-pressed", String(on)); P.audio.play("tap");
+            } }, el("span.propart", {}, propArt(p.id)), p.label);
             return b;
-          })));
+          })))));
       },
-      enter: function () { sky(); gauge(); say(B.idle[P.phase()]); skyTimer = setInterval(sky, 30000); },
+      enter: function () { bear.sky(); say(B.idle[P.phase()]); skyTimer = setInterval(bear.sky, 30000); },
       leave: function () { clearInterval(skyTimer); }
     };
   })();
@@ -160,17 +156,19 @@
 
   /* =====================================================  02 BLIND.BOX  */
   function owned(id) { return id === "hibiscus" ? S.hibiscus : S.cards.indexOf(id) >= 0; }
+  P.owned = owned;
   P.countCards = function () { return C.BOX.cards.filter(function (c) { return owned(c.id); }).length; };
   P.progress = function () { var n = P.countCards(); return S.hibiscus ? (n + 1) + " / 7" : n + " / 6"; };
 
   P.waLink = function (msg) { return "https://wa.me/" + C.WHATSAPP_NUMBER.replace(/\D/g, "") + "?text=" + encodeURIComponent(msg); };
 
+  // Champagne sheen that follows a finger or cursor, with up to 4 degrees of tilt
   function foil(card) {
     function move(e) {
       var r = card.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
       x = Math.max(0, Math.min(1, x)); y = Math.max(0, Math.min(1, y));
       card.style.setProperty("--mx", x * 100 + "%"); card.style.setProperty("--my", y * 100 + "%");
-      if (!P.calm()) { card.style.setProperty("--ry", (x - .5) * 12 + "deg"); card.style.setProperty("--rx", (.5 - y) * 10 + "deg"); }
+      if (!P.calm()) { card.style.setProperty("--ry", (x - .5) * 8 + "deg"); card.style.setProperty("--rx", (.5 - y) * 8 + "deg"); }
       card.classList.add("lit");
     }
     function rest() { card.classList.remove("lit"); card.style.setProperty("--rx", "0deg"); card.style.setProperty("--ry", "0deg"); }
@@ -223,6 +221,7 @@
   P.views.box = (function () {
     var V = C.BOX, W = 340, FLOOR = 262, CHUTE = 299, REST = 62, SVGNS = "http://www.w3.org/2000/svg";
     var glass, svg, claw, cable, prongL, prongR, status, dropBtn, tabs, shelf, count, raf = 0, prev = 0;
+    var LEFT = -260, minX = 30, keyDir = 0; // the wide machine shows 260 more units on the left
     var x = 150, y = REST, open = 1, held = 0, target = null, mode = "idle", t = 0, grabbed = null, slipThis = false, tick = 0, parcels = [];
 
     function g(parent, attrs, tag) {
@@ -262,7 +261,7 @@
         var old = x;
         if (held) x += held * 165 * dt;
         else if (target !== null) x += Math.max(-260 * dt, Math.min(260 * dt, target - x));
-        x = Math.max(30, Math.min(236, x));
+        x = Math.max(minX, Math.min(236, x));
         tick += Math.abs(x - old);
         if (tick > 16) { tick = 0; P.audio.play("slide"); }
       } else if (mode === "lower") {
@@ -282,7 +281,7 @@
         y = Math.max(REST, y - 170 * dt);
         if (y === REST) { set("idle"); target = null; ready(true); }
       } else if (mode === "carry") {
-        x = Math.min(CHUTE, x + 150 * dt);
+        x = Math.min(CHUTE, x + (minX < 0 ? 260 : 150) * dt);
         if (x === CHUTE && t > .2) set("release");
       } else if (mode === "release") {
         open = Math.min(1, .18 + t / .25);
@@ -323,20 +322,43 @@
     function hold(dir) {
       function stop() { held = 0; }
       return { onpointerdown: function () { if (mode === "idle") { target = null; held = dir; } }, onpointerup: stop, onpointerleave: stop, onpointercancel: stop,
-        onkeydown: function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); target = Math.max(30, Math.min(236, x + dir * 22)); } },
+        onkeydown: function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); target = Math.max(minX, Math.min(236, x + dir * 22)); } },
         oncontextmenu: function (e) { e.preventDefault(); } };
     }
+    // Wide glass on a laptop, square glass in the pocket
+    function fit() {
+      var wide = P.wide();
+      minX = wide ? LEFT + 30 : 30;
+      svg.setAttribute("viewBox", wide ? LEFT + " 0 " + (W - LEFT) + " 300" : "0 0 340 300");
+      if (mode === "idle") { x = Math.max(minX, x); target = null; }
+      draw();
+    }
+    // Arrows hold the claw's direction, Space or Enter drops. Returns true when the key was used.
+    function key(e) {
+      if (tabs.current() !== "claw") return false;
+      var dir = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
+      if (dir) {
+        if (e.target.getAttribute && e.target.getAttribute("role") === "tab") return false;
+        if (mode === "idle" && !e.repeat) { target = null; held = keyDir = dir; }
+        return true;
+      }
+      if ((e.key === " " || e.key === "Enter") && !(e.target.closest && e.target.closest("button, a"))) { if (!e.repeat) drop(); return true; }
+      return false;
+    }
+    document.addEventListener("keyup", function (e) { if (keyDir && (e.key === "ArrowLeft" || e.key === "ArrowRight")) held = keyDir = 0; });
+    window.addEventListener("blur", function () { held = keyDir = 0; });
     function renderShelf() {
       count.textContent = P.progress();
       P.clear(shelf);
       V.cards.concat(V.secret).forEach(function (c) {
         var has = owned(c.id), secret = c.id === "hibiscus";
-        shelf.append(el("button.slot" + (has ? ".has.brass" : ".locked") + (secret ? ".pedestal" : ""), {
+        var slot = el("button.slot" + (has ? ".has.brass" : ".locked") + (secret ? ".pedestal" : ""), {
           "aria-label": has ? c.no + " " + c.name : c.no + ", locked",
           onclick: function () { P.audio.play("tap"); if (has) P.showCard(c); else P.toast(secret ? V.secretLocked : V.locked); }
         }, el("span.slot-no", {}, c.no), el("span.slot-art", {}, P.pic(c.id, "")),
           el("span.slot-name", {}, has ? c.name : secret ? "Golden Hibiscus" : "Still boxed"),
-          el("span.slot-sub", {}, has ? c.voucher : secret ? "reserved" : "not yet met"), has && S.stamps[c.id] ? el("span.slot-stamp", {}, V.pass.mark) : null));
+          el("span.slot-sub", {}, has ? c.voucher : secret ? "reserved" : "not yet met"), has && S.stamps[c.id] ? el("span.slot-stamp", {}, V.pass.mark) : null, has ? el("i.glint") : null);
+        shelf.append(has ? foil(slot) : slot);
       });
       if (S.polaroid) shelf.append(el("button.slot.has.brass.pedestal", { onclick: P.showPolaroid }, el("span.slot-no", {}, "KEEPSAKE"),
         el("span.slot-art", {}, P.pic("hero-bear", "")), el("span.slot-name", {}, C.BEAR.polaroid.title), el("span.slot-sub", {}, C.BEAR.polaroid.caption)));
@@ -346,13 +368,13 @@
       build: function (root) {
         header(root, "02", "BLIND.BOX", V.title, V.intro);
         svg = P.svg("0 0 340 300", '<defs><linearGradient id="bx" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#4a342a"/><stop offset="1" stop-color="#2c1e18"/></linearGradient><linearGradient id="br" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ecd49a"/><stop offset=".5" stop-color="#c5a059"/><stop offset="1" stop-color="#8d6c33"/></linearGradient><radialGradient id="lamp" cx=".5" cy="0" r=".9"><stop offset="0" stop-color="#f6c98a" stop-opacity=".5"/><stop offset="1" stop-color="#f6c98a" stop-opacity="0"/></radialGradient></defs>' +
-          '<rect width="340" height="300" fill="url(#bx)"/><rect width="340" height="300" fill="url(#lamp)"/>' +
-          '<g stroke="#000" stroke-opacity=".14"><path d="M57 0v262M114 0v262M171 0v262M228 0v262"/></g>' +
-          '<rect y="262" width="340" height="38" fill="#6b4934"/><rect y="262" width="340" height="2" fill="#c5a059"/>' +
-          '<rect x="0" y="18" width="340" height="6" fill="url(#br)"/>' +
+          '<rect x="-260" width="600" height="300" fill="url(#bx)"/><rect x="-260" width="600" height="300" fill="url(#lamp)"/>' +
+          '<g stroke="#000" stroke-opacity=".14"><path d="M-228 0v262M-171 0v262M-114 0v262M-57 0v262M0 0v262M57 0v262M114 0v262M171 0v262M228 0v262"/></g>' +
+          '<rect x="-260" y="262" width="600" height="38" fill="#6b4934"/><rect x="-260" y="262" width="600" height="2" fill="#c5a059"/>' +
+          '<rect x="-260" y="18" width="600" height="6" fill="url(#br)"/>' +
           '<g><path d="M262 210h78v52h-78z" fill="#1c1310"/><path d="M262 210v52M262 210h78" stroke="#c5a059" stroke-width="2" fill="none"/></g>');
         svg.setAttribute("preserveAspectRatio", "xMidYMid slice");
-        for (var i = 0; i < 5; i++) parcels.push(parcel(34 + i * 48, i));
+        for (var i = 0; i < 10; i++) parcels.push(parcel(226 - i * 50, i));
         parcels.forEach(function (p) { p.floor = FLOOR; });
         claw = g(svg, { "class": "claw" });
         g(claw, { x: -17, y: 12, width: 34, height: 16, rx: 4, fill: "url(#br)" }, "rect");
@@ -372,13 +394,13 @@
 
         function aim(e) {
           if (mode !== "idle") return;
-          var r = glass.getBoundingClientRect(); target = (e.clientX - r.left) / r.width * W;
+          var r = glass.getBoundingClientRect(); target = (minX < 0 ? LEFT : 0) + (e.clientX - r.left) / r.width * (minX < 0 ? W - LEFT : W);
         }
         var down = false;
         glass = el("div.glass", { onpointerdown: function (e) { down = true; try { glass.setPointerCapture(e.pointerId); } catch (x2) { /* fine */ } aim(e); },
           onpointermove: function (e) { if (down) aim(e); }, onpointerup: function () { down = false; }, onpointercancel: function () { down = false; } }, svg, el("i.shine"));
         status = el("p.status", { "aria-live": "polite" }, V.ready);
-        dropBtn = el("button.btn.accent.dropbtn", { onclick: drop }, P.icon("drop"), "DROP");
+        dropBtn = el("button.btn.accent.dropbtn", { onclick: drop }, P.icon("drop"), "DROP", el("kbd", { "aria-hidden": "true" }, "SPACE"));
         var L = hold(-1), Rr = hold(1); L["aria-label"] = "Move claw left"; Rr["aria-label"] = "Move claw right";
         var play = el("div", {}, el("div.vitrine", {}, el("div.vitrine-top", {}, P.woven(), el("span", {}, "BLIND BOX")), glass,
           el("div.controls", {}, el("button.btn.knob", L, P.icon("left")), dropBtn, el("button.btn.knob", Rr, P.icon("right")))), status);
@@ -386,13 +408,15 @@
         tabs = P.tabs("Blind box", [{ id: "claw", label: "Showcase", panel: play },
           { id: "shelf", label: "Archive shelf", panel: el("div", {}, el("div.shelf-top", {}, el("span.label", {}, "COLLECTED"), count), shelf) }], function (id) { if (count) renderShelf(); });
         root.append(tabs.node);
-        renderShelf(); draw();
+        fit(); renderShelf(); draw();
       },
+      layout: function () { fit(); },
+      key: key,
       enter: function (arg) {
         renderShelf(); if (arg === "shelf") tabs.show("shelf");
         prev = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
       },
-      leave: function () { cancelAnimationFrame(raf); held = 0; },
+      leave: function () { cancelAnimationFrame(raf); held = keyDir = 0; },
       refresh: function () { if (shelf) renderShelf(); }
     };
   })();
@@ -401,7 +425,7 @@
   P.receiptLine = function (o) { return o.items.map(function (i) { return i.name; }).join(" · "); };
 
   P.views.receipt = (function () {
-    var V = C.RECEIPT, picks = S.picks, bar, list, stepBtns = [], cur = 0, printBtn, slot;
+    var V = C.RECEIPT, D = C.ATELIER || {}, picks = S.picks, bar, list, stepBtns = [], cur = 0, printBtn, slot;
 
     function render() {
       var step = V.steps[cur];
@@ -419,30 +443,46 @@
       var left = V.steps.filter(function (s) { return !picks[s.id]; }).length;
       printBtn.disabled = left > 0;
       printBtn.lastChild.textContent = left ? left + " more to choose" : "Print ticket";
+      if (P.wide()) preview();
     }
-    function show(o, fresh) {
-      P.clear(slot);
-      if (!o) return;
-      var paper = el("div.paper", {}, 
-        el("h2", {}, V.shop), el("p.mono", {}, "BAKERY.RECEIPT " + P.receipt.number(o.no)), el("p.mono", {}, "FOR " + C.HER_NAME.toUpperCase() + " · " + C.EDITION_TAG),
+    function paperOf(o) {
+      return el("div.paper", {},
+        el("h2", {}, V.shop), el("p.mono", {}, "BAKERY.RECEIPT " + (o.draft ? D.draftTicket : P.receipt.number(o.no))), el("p.mono", {}, "FOR " + C.HER_NAME.toUpperCase() + " · " + C.EDITION_TAG),
         el("div.cutline"), el("p.mono.split", {}, el("span", {}, P.receipt.when(o.at)), el("span", {}, "TABLE FOR 2")), el("div.cutline"),
-        o.items.map(function (i) { return el("div.item", {}, el("span.label", {}, i.label), el("span", {}, i.name), el("span.mono", {}, "x1")); }),
-        el("div.cutline"), el("div.score", {}, el("span.label", {}, "COMPATIBILITY"), el("b", {}, o.score + "%")),
+        o.items.map(function (i) { return el("div.item" + (i.name ? "" : ".blank"), {}, el("span.label", {}, i.label), el("span", {}, i.name || "· · ·"), el("span.mono", {}, i.name ? "x1" : "")); }),
+        el("div.cutline"), el("div.score", {}, el("span.label", {}, "COMPATIBILITY"), el("b", {}, o.score ? o.score + "%" : "—")),
         el("p.verdict", {}, "“" + o.verdict + "”"), P.barcode(o.no), el("p.mono.thanks", {}, V.thanks));
-      slot.append(el("div.printer", {}, el("div.feed" + (fresh && !P.calm() ? ".fresh" : ""), {}, paper)),
-        el("div.row", {},
-          el("button.btn.primary", { onclick: function () { P.receipt.preview(P.receipt.drawReceipt(o), "agay-mica-receipt-" + o.no + ".png", "Your ticket"); } }, P.icon("save"), "Save as PNG"),
-          el("button.btn", { onclick: function () { P.save({ attach: true }); P.toast("Attached to diary"); P.go("log"); } }, P.icon("clip"), "Attach to diary")));
+    }
+    function printer(o, fresh) { return el("div.printer", {}, el("div.feed" + (fresh && !P.calm() ? ".fresh" : ""), {}, paperOf(o))); }
+    function saveBtn(o, cls) { return el("button.btn" + cls, { disabled: !o, onclick: function () { P.receipt.preview(P.receipt.drawReceipt(o), "agay-mica-receipt-" + o.no + ".png", "Your ticket"); } }, P.icon("save"), "Save as PNG"); }
+    function attachBtn(o) { return el("button.btn", { disabled: !o, onclick: function () { P.save({ attach: true }); P.toast("Attached to diary"); P.go("log"); } }, P.icon("clip"), "Attach to diary"); }
+
+    function show(o, fresh) { // pocket: the last printed ticket
+      P.clear(slot);
+      if (o) slot.append(printer(o, fresh), el("div.row", {}, saveBtn(o, ".primary"), attachBtn(o)));
+    }
+    function preview(fresh) { // laptop: the ticket follows the choices; saving waits for a real print
+      var o = S.receipt, printed = o && o.items.every(function (it, i) { return it.name === picks[V.steps[i].id]; }), left = printBtn.disabled;
+      P.clear(slot).append(printer(printed ? o : order(true), fresh),
+        el("button.btn.accent.wide", { disabled: left, onclick: print }, P.icon("print"), printBtn.lastChild.textContent),
+        el("div.row", {}, saveBtn(printed ? o : null, ""), attachBtn(printed ? o : null)),
+        el("p.hint", { hidden: !!printed }, D.draftHint));
+    }
+    function order(draft) {
+      var no = S.receiptCount + 1, seed = 0, full = V.steps.every(function (s) { return picks[s.id]; });
+      V.steps.forEach(function (s) { seed += s.options.findIndex(function (o) { return o[0] === picks[s.id]; }) * (s.id.length + 3) + 1; });
+      return { no: no, at: Date.now(), draft: draft, score: full ? 97 + seed % 17 : 0, verdict: full ? V.verdicts[(seed + no) % V.verdicts.length] : D.draftVerdict,
+        items: V.steps.map(function (s) { return { label: s.label, name: picks[s.id] || "" }; }) };
     }
     function print() {
-      var no = S.receiptCount + 1, seed = 0;
-      V.steps.forEach(function (s) { seed += s.options.findIndex(function (o) { return o[0] === picks[s.id]; }) * (s.id.length + 3) + 1; });
-      var o = { no: no, at: Date.now(), score: 97 + seed % 17, verdict: V.verdicts[(seed + no) % V.verdicts.length],
-        items: V.steps.map(function (s) { return { label: s.label, name: picks[s.id] }; }) };
-      P.save({ receipt: o, receiptCount: no });
-      P.audio.play("print"); show(o, true);
+      var o = order(); delete o.draft;
+      P.save({ receipt: o, receiptCount: o.no });
+      P.audio.play("print");
+      if (P.wide()) return preview(true);
+      show(o, true);
       slot.scrollIntoView({ behavior: P.calm() ? "auto" : "smooth", block: "start" });
     }
+    function layout() { if (P.wide()) preview(); else show(S.receipt, false); }
     return {
       build: function (root) {
         header(root, "03", "CAFE.RECEIPT", V.title, V.intro);
@@ -453,9 +493,9 @@
         list = el("div.options", { role: "group" });
         printBtn = el("button.btn.primary.wide", { onclick: print }, P.icon("print"), el("span", {}, "Print ticket"));
         slot = el("div.slip");
-        root.append(el("div.pad", {}, el("div.clamp", {}, P.pic("clip", "")), bar, list, printBtn), slot);
-        render(); show(S.receipt, false);
-      }, enter: function () {}, leave: function () {}
+        root.append(el("div.press", {}, el("div.pad", {}, el("div.clamp", {}, P.pic("clip", "")), bar, list, printBtn), slot));
+        render(); layout();
+      }, layout: layout, enter: function () {}, leave: function () {}
     };
   })();
 
@@ -592,6 +632,7 @@
         window.addEventListener("resize", function () { if (tabs.current() === "foil") foilT.show(); });
       },
       enter: function () { if (tabs.current() === "foil") requestAnimationFrame(foilT.show); },
+      layout: function () { if (tabs.current() === "foil") requestAnimationFrame(foilT.show); },
       leave: function () { radio.leave(); torch.leave(); }
     };
   })();

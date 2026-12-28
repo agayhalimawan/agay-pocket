@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id" data-theme="oat">
+<html lang="id" data-theme="oat" data-view="wide">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -15,8 +15,8 @@
 <title>AGAY × MICA</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 6 62 37l34 2-26 21 9 33-29-19-29 19 9-33L4 39l34-2z' fill='%2354241d'/%3E%3C/svg%3E">
 <script>
-/* paint the saved theme before first render */
-try { var t = JSON.parse(localStorage.getItem("agay-mica-pocket:v1") || "{}").theme; if (/^(oat|campfire|matcha)$/.test(t)) document.documentElement.setAttribute("data-theme", t); } catch (e) {}
+/* apply the saved theme and layout before first render */
+try { var s = JSON.parse(localStorage.getItem("agay-mica-pocket:v1") || "{}"), t = s.theme; if (s.deskView === "pocket") document.documentElement.setAttribute("data-view", "pocket"); if (/^(oat|campfire|matcha)$/.test(t)) document.documentElement.setAttribute("data-theme", t); } catch (e) {}
 </script>
 <link rel="stylesheet" href="./css/style.css">
 <script defer src="./js/config.js"></script>
@@ -25,6 +25,7 @@ try { var t = JSON.parse(localStorage.getItem("agay-mica-pocket:v1") || "{}").th
 <script defer src="./js/audio.js"></script>
 <script defer src="./js/receipt.js"></script>
 <script defer src="./js/games.js"></script>
+<script defer src="./js/atelier.js"></script>
 <script defer src="./js/app.js"></script>
 </head>
 <body>
@@ -36,6 +37,8 @@ try { var t = JSON.parse(localStorage.getItem("agay-mica-pocket:v1") || "{}").th
     <button type="button" class="iconbtn" id="sound" aria-label="Sound"></button>
     <button type="button" class="iconbtn" id="theme"><i class="dots"></i></button>
   </div>
+  <div class="deskbar" id="deskbar"></div>
+  <aside class="wing" id="wing" aria-label="Companion"></aside>
   <main class="stage" id="stage"></main>
   <nav class="dock" id="dock" aria-label="Main"></nav>
   <div class="parcel" id="parcel" hidden></div>

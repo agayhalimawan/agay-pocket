@@ -35,6 +35,12 @@ Timpa file di `assets/characters/` atau `assets/stickers/` dengan nama yang sama
 
 Untuk memotong ulang dari foto asli, lihat `assets/raw/README.txt`.
 
+## Mode laptop
+
+Di layar 900px ke atas, app terbuka sebagai meja lebar: beruang, koleksi, tema, dan lagu di kiri, modul di kanan. Tombol **DESK WIDE / POCKET VIEW** di kanan atas mengganti tampilan dan pilihannya diingat. Default dan teksnya ada di `ATELIER` di `js/config.js`.
+
+Keyboard: `1`–`6` buka modul, `0` atau `H` ke Home, `T` ganti tema, `M` suara (bukan suara video YouTube), `Esc` tutup jendela. Di BLIND.BOX: panah menggerakkan capit, `Space` atau `Enter` menjatuhkannya.
+
 ## Musik
 
 Side A memutar video YouTube lewat player resminya. Player harus tetap terlihat, jadi lagunya otomatis pause saat sleeve dibalik atau pindah halaman. Kalau YouTube tidak bisa dimuat, muncul tombol melodi ambient buatan app.

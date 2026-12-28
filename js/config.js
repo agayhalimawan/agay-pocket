@@ -259,5 +259,23 @@ window.POCKET_CONFIG = {
       "Nggak usah dibalas panjang. Kabarin aja kalau kamu udah makan."
     ],
     sign: "Agay"
+  },
+
+  // Laptop layout (900px and wider)
+  ATELIER: {
+    defaultView: "wide",                  // "wide" or "pocket", until the visitor picks one
+    wide: "DESK WIDE",
+    pocket: "POCKET VIEW",
+    pat: "Headpat",
+    serve: "Serve latte",
+    collection: "COLLECTION",
+    secretHidden: "SECRET: SEALED",
+    secretFound: "SECRET: FOUND",
+    playing: "now playing",
+    paused: "on the turntable",
+    ambient: "ambient, playing softly",
+    draftTicket: "DRAFT",
+    draftVerdict: "mesinnya nunggu pilihan kamu.",
+    draftHint: "Print dulu, baru bisa disimpan atau ditempel."
   }
 };

@@ -4,7 +4,7 @@ Zero-build static site. Must work from a GitHub Pages subpath, Netlify Drop, and
 
 ## Rules
 - Local URLs start with `./`. No leading `/`, no ES modules, no bundler, no runtime CDN. The one exception is the YouTube player on Side A, which must degrade to the synth fallback.
-- Script order (classic `defer`): config → asset-manifest → sprites → audio → receipt → games → app. Globals: `POCKET_CONFIG`, `POCKET_ASSETS`, `POCKET`.
+- Script order (classic `defer`): config → asset-manifest → sprites → audio → receipt → games → atelier → app. Globals: `POCKET_CONFIG`, `POCKET_ASSETS`, `POCKET`.
 - All copy lives in `js/config.js`. Config and user text reaches the DOM only as text nodes via `POCKET.el`. `POCKET.svg` is for constant markup only; there is no `innerHTML`.
 - `localStorage`, clipboard and audio calls stay inside `try/catch` (`POCKET.save`, `POCKET.copy`, `guard`).
 - Images go through `POCKET.pic(key)`, which uses the manifest and falls back to drawn SVG. Never hardcode an image path.
@@ -15,6 +15,13 @@ Zero-build static site. Must work from a GitHub Pages subpath, Netlify Drop, and
 - One music source at a time: `POCKET.video.pause()` and `POCKET.audio.songStop()`.
 - Saved state is `POCKET.state`. Add keys to `DEFAULTS` in `sprites.js`; never rename existing ones.
 
+- Watch state with `POCKET.watch(fn)`; it runs after every `save`, and on `POCKET.notify()`.
+
+## Laptop layout (900px and up)
+- `html[data-view]` is `wide` or `pocket`. Wide styles live only in the `min-width: 900px` block, prefixed `[data-view="wide"]`. Below 900px nothing may change.
+- Views that build differently when wide implement `layout()`; ask `POCKET.wide()`.
+- Shortcuts are in `js/atelier.js`. They must ignore inputs, open dialogs and the parcel.
+
 ## Structure
 - Views register on `POCKET.views[id] = { build(root), enter(arg), leave() }`; the hash router in `app.js` drives them. `leave()` must stop loops and sounds.
 - Themes are CSS variables on `html[data-theme]`: oat, campfire, matcha. Small text uses `--label` or `--muted`, never `--brass` or `--accent` (contrast ≥ 4.5:1).
@@ -22,4 +29,4 @@ Zero-build static site. Must work from a GitHub Pages subpath, Netlify Drop, and
 - Motion uses `--ease` and must respect `prefers-reduced-motion`.
 
 ## Check before shipping
-`for f in js/*.js; do node --check "$f"; done`, then open at 390×844 and 360×800 in all three themes: no console errors, 404s or horizontal scroll.
+`for f in js/*.js; do node --check "$f"; done`, then open at 390×844, 360×800, 1366×768 and 1440×900 (wide and pocket) in all three themes: no console errors, 404s or horizontal scroll.

@@ -9,7 +9,7 @@
   var DEFAULTS = {
     theme: "oat", sound: true, affection: 0, props: [], polaroid: false, cards: [], hibiscus: false,
     drops: 0, picks: {}, receipt: null, receiptCount: 0, radio: false, foil: false, stamps: {}, crackle: true,
-    mood: "cozy", draft: "", attach: false, entries: []
+    mood: "cozy", draft: "", attach: false, entries: [], deskView: ""
   };
   var state = {};
   Object.keys(DEFAULTS).forEach(function (k) { state[k] = DEFAULTS[k]; });
@@ -22,9 +22,16 @@
     });
   } catch (e) { /* private mode or damaged data: start fresh */ }
   P.state = state;
+  // Small state hook: watchers run after every save, and on P.notify() for things that are not saved.
+  var watchers = [];
+  P.watch = function (fn) { watchers.push(fn); };
+  P.notify = function (patch) { watchers.forEach(function (fn) { fn(patch || {}); }); };
   P.save = function (patch) {
     Object.keys(patch || {}).forEach(function (k) { state[k] = patch[k]; });
-    try { localStorage.setItem(KEY, JSON.stringify(state)); return true; } catch (e) { return false; }
+    var ok = true;
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { ok = false; }
+    P.notify(patch);
+    return ok;
   };
 
   /* ---------- DOM ---------- */

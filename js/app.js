@@ -21,7 +21,7 @@
       if (opts.onclose) opts.onclose();
     }
     function close() { if (dlg.close) dlg.close(); else done(); }
-    dlg.append(el("div.modal-top", {}, el("h2", {}, opts.bare ? "" : title), el("button.iconbtn", { "aria-label": "Close", onclick: close }, P.icon("close"))), el("div.modal-body", {}, body));
+    dlg.append(el("div.modal-top", {}, el("h2", {}, opts.bare ? "" : title), el("button.iconbtn", { "aria-label": "Close", onclick: close }, el("kbd", { "aria-hidden": "true" }, "ESC"), P.icon("close"))), el("div.modal-body", {}, body));
     dlg.addEventListener("close", done);
     dlg.addEventListener("click", function (e) { if (e.target === dlg) close(); });
     document.body.append(dlg);
@@ -46,6 +46,12 @@
   };
 
   /* ---------- theme, sound, clock ---------- */
+  P.toggleSound = function () { P.audio.setSound(!S.sound); paintSound(); P.audio.play("tap"); };
+  P.nextTheme = function () {
+    var i = C.THEMES.findIndex(function (t) { return t.id === S.theme; });
+    P.toast(setTheme(C.THEMES[(i + 1) % C.THEMES.length].id).name); P.audio.play("tap");
+  };
+  P.setTheme = setTheme;
   function setTheme(id) {
     var t = C.THEMES.filter(function (x) { return x.id === id; })[0] || C.THEMES[0];
     root.setAttribute("data-theme", t.id);
@@ -77,7 +83,8 @@
           el("span.niche"), el("i.torchglow"), P.pic("hero-bear", "The corner bear, holding a small torch", { eager: true }),
           el("span.hero-copy", {}, P.woven(), el("span.quote", {}, H.heroCaption),
             el("span.plate", {}, el("span", {}, "EDITION 01"), el("span", {}, count, " COLLECTED"))));
-        amb = el("button.tiny", { onclick: function () { if (P.audio.songPlaying) P.audio.songStop(); else P.audio.songStart(); paintAmb(); } });
+        P.watch(function () { paintAmb(); });
+        amb = el("button.tiny", { onclick: function () { if (P.audio.songPlaying) P.audio.songStop(); else P.audio.songStart(); } });
         r.append(el("header.head.hello", {}, hello, line), plate,
           el("nav.bento", { "aria-label": "Modules" }, H.modules.map(function (m) {
             return el("button.tile.t-" + m.id, { onclick: function () { P.go(m.id); } },
@@ -119,7 +126,7 @@
 
     /* YouTube: visible player, state drives the turntable */
     var player = null, status = "idle", videoOn = false, watchdog = 0; // idle | loading | ready | failed
-    P.video = { pause: function () { try { if (player && player.pauseVideo && videoOn) player.pauseVideo(); } catch (e) { /* player gone */ } } };
+    P.video = { pause: function () { try { if (player && player.pauseVideo && videoOn) player.pauseVideo(); } catch (e) { /* player gone */ } }, playing: function () { return videoOn; } };
 
     function api(ok, bad) {
       if (window.YT && window.YT.Player) return ok();
@@ -127,7 +134,7 @@
       var s = el("script", { src: "https://www.youtube.com/iframe_api", async: true, onerror: function () { s.remove(); bad(); } });
       document.head.append(s);
     }
-    function fail() { clearTimeout(watchdog); status = "failed"; videoOn = false; paint(); }
+    function fail() { clearTimeout(watchdog); status = "failed"; videoOn = false; P.audio.unduck(); paint(); }
     function mount() {
       if (!ytId || navigator.onLine === false) return fail();
       status = "loading"; player = null; videoOn = false;
@@ -145,8 +152,8 @@
             onReady: function () { clearTimeout(watchdog); status = "ready"; paint(); },
             onError: fail,
             onStateChange: function (e) {
-              if (e.data === 1) { videoOn = true; if (P.audio.songPlaying) P.audio.songStop(); }
-              else if (e.data === 2 || e.data === 0) videoOn = false;
+              if (e.data === 1) { videoOn = true; P.audio.duck(); }
+              else if (e.data === 2 || e.data === 0) { videoOn = false; P.audio.unduck(); }
               else return;
               paint();
             }
@@ -163,14 +170,19 @@
       bay.firstChild.hidden = down; bay.lastChild.hidden = !down;
       note.hidden = down;
       P.clear(synthBtn).append(P.icon(synth ? "pause" : "play"), synth ? V.synthStop : V.synthPlay);
+      P.notify();
     }
     function toggleSynth() {
       if (P.audio.songPlaying) P.audio.songStop(); else { P.audio.play("needle"); P.audio.songStart(); }
       paint();
     }
     function turn(v) {
-      if (v) P.video.pause(); // the player may only run while it is visible
-      P.audio.play("whoosh"); flip.classList.toggle("turned", v); a.inert = v; b.inert = !v;
+      P.audio.play("whoosh"); flip.classList.toggle("turned", v); sides();
+    }
+    function sides() { // the laptop gatefold lies open, so both sides are live
+      var v = flip.classList.contains("turned"), open = P.wide();
+      a.inert = v && !open; b.inert = !v && !open;
+      if (a.inert) P.video.pause(); // the player may only run while it is visible
     }
     function label() {
       var s = P.svg("0 0 100 100", '<defs><path id="lt" d="M50 50m-36 0a36 36 0 1 1 72 0"/><path id="lb" d="M50 50m-40 0a40 40 0 0 0 80 0"/></defs><circle cx="50" cy="50" r="50" fill="#c9a662"/><circle cx="50" cy="50" r="47" fill="none" stroke="#5a3d22" stroke-width=".8"/><circle cx="50" cy="50" r="24" fill="none" stroke="#5a3d22" stroke-width=".5"/><g font-family="Georgia,serif" fill="#3a2516" text-anchor="middle"><text font-size="9.5" letter-spacing=".6"><textPath href="#lt" startOffset="50%"></textPath></text><text font-size="6.5" letter-spacing="1"><textPath href="#lb" startOffset="50%"></textPath></text></g><circle cx="50" cy="50" r="4" fill="#1a1210"/>', "vlabel");
@@ -200,7 +212,7 @@
             el("a.btn", { href: songUrl, target: "_blank", rel: "noopener noreferrer", onclick: P.video.pause }, P.icon("link"), "Open on Spotify")),
           spotify);
         var qr = (window.POCKET_ASSETS || {})["blend-qr"];
-        b = el("section.face.rear.jacket", { "aria-label": "Side B", inert: true },
+        b = el("section.face.rear.jacket", { "aria-label": "Side B" },
           el("div.jacket-top", {}, el("span.label", {}, "SIDE B · SPOTIFY BLEND"), el("i.ribbon")),
           el("div.ticket", {}, el("h2", {}, C.APP_TITLE),
             qr ? el("img.qr", { src: qr, width: 228, height: 228, alt: "QR code that opens the Spotify Blend invite" }) : el("p", {}, "Use the button below to open the Blend."),
@@ -211,8 +223,9 @@
             qr ? el("button.btn", { onclick: function () { P.receipt.preview(P.receipt.drawQrTicket(), "agay-mica-blend.png", "Blend ticket"); } }, P.icon("save"), "Save QR ticket") : null));
         flip = el("div.flip.sleeve", {}, a, b);
         r.append(el("button.btn.flipbtn", { onclick: function () { turn(!flip.classList.contains("turned")); } }, P.icon("flip"), "Flip sleeve"), el("div.stagewrap", {}, flip));
-        paint();
+        sides(); paint();
       },
+      layout: sides,
       enter: function () { if (status === "idle" || status === "failed") mount(); else paint(); },
       leave: function () { P.video.pause(); }
     };
@@ -220,7 +233,7 @@
 
   /* ---------- 06 DIARY.LOG ---------- */
   P.views.log = (function () {
-    var V = C.DIARY, area, date, slip, vouch, moodBtns = {};
+    var V = C.DIARY, area, date, slip, vouch, ledger, moodBtns = {};
     function mood(id) { return (V.moods.filter(function (m) { return m.id === id; })[0] || V.moods[0]).label; }
     function vouchers() { return C.BOX.cards.concat(C.BOX.secret).filter(function (c) { return c.id === "hibiscus" ? S.hibiscus : S.cards.indexOf(c.id) >= 0; }).map(function (c) { return c.voucher + (S.stamps[c.id] ? " (redeemed)" : ""); }); }
     function attached() { return S.attach && S.receipt; }
@@ -243,12 +256,17 @@
       var v = vouchers();
       P.clear(vouch).append(el("span.label", {}, "BLIND.BOX"), el("span", {}, P.progress() + (v.length ? " · " + v.length + (v.length === 1 ? " voucher" : " vouchers") : "")),
         el("button.tiny", { onclick: function () { P.go("box", "shelf"); } }, "See shelf"));
+      P.clear(ledger).append(el("div.gauge-top", {}, el("h2", {}, "Saved entries"), el("b", {}, String(S.entries.length))));
+      ledger.append.apply(ledger, entries());
     }
     function openArchive() {
-      P.modal("Saved entries", S.entries.length ? S.entries.slice().reverse().map(function (e) {
+      P.modal("Saved entries", entries(), { cls: "sheet" });
+    }
+    function entries() {
+      return S.entries.length ? S.entries.slice().reverse().map(function (e) {
         return el("article.entry", {}, el("div.entry-top", {}, P.icon(e.mood), el("span.label", {}, P.receipt.when(e.at)), el("span.label", {}, mood(e.mood))),
           el("p", {}, e.text), e.receipt ? el("small", {}, "Ticket " + e.receipt) : null);
-      }) : el("p.center", {}, V.archiveEmpty), { cls: "sheet" });
+      }) : [el("p.center.dim", {}, V.archiveEmpty)];
     }
     return {
       build: function (r) {
@@ -256,7 +274,7 @@
         date = el("span.label");
         area = el("textarea", { rows: 7, maxlength: 1500, placeholder: V.placeholder, "aria-label": "Your note to " + C.MY_NAME, oninput: function () { P.save({ draft: area.value }); } });
         area.value = S.draft;
-        slip = el("div.attached"); vouch = el("div.attached");
+        ledger = el("aside.ledger.brass", { "aria-label": "Saved entries" }); slip = el("div.attached"); vouch = el("div.attached");
         function keep(e) {
           var ok = P.save({ entries: S.entries.concat(e), draft: "", attach: false });
           P.audio.play("seal"); setTimeout(function () { area.value = ""; paint(); }, 400);
@@ -269,14 +287,14 @@
           P.toast(keep(e) ? "Saved. Opening WhatsApp." : "Opening WhatsApp. Browser ini nggak bisa menyimpan arsip.");
         } }, P.icon("send"), "Save & send to " + C.MY_NAME)
           : el("button.btn.primary.wide", { onclick: function () { if (ready()) { var e = entry(); P.copy(message(e), "Saved and copied"); keep(e); } } }, P.icon("copy"), V.saveCopy);
-        r.append(el("div.book", {}, el("div.book-art", {}, P.pic("books", ""), P.pic("button", "")),
+        r.append(el("div.spread", {}, el("div.composer", {}, el("div.book", {}, el("div.book-art", {}, P.pic("books", ""), P.pic("button", "")),
             el("div.page", {}, date,
               el("div.moods", { role: "radiogroup", "aria-label": "Mood" }, V.moods.map(function (m) {
                 return (moodBtns[m.id] = el("button.mood", { role: "radio", onclick: function () { P.save({ mood: m.id }); P.audio.play("tap"); paint(); } }, P.icon(m.id), el("span", {}, m.label)));
               })), area, slip, vouch)),
           send, el("div.row", {},
             direct ? el("button.btn", { onclick: function () { if (ready()) P.copy(message(entry()), "Message copied"); } }, P.icon("copy"), "Copy message") : null,
-            el("button.btn", { onclick: openArchive }, P.icon("drawer"), "Saved entries")));
+            el("button.btn.archivebtn", { onclick: openArchive }, P.icon("drawer"), "Saved entries"))), ledger));
       },
       enter: function () { date.textContent = P.receipt.when(Date.now()); paint(); }, leave: function () {}
     };
@@ -289,6 +307,8 @@
     passArg = arg; P.audio.play("tap");
     if (location.hash === "#" + id) route(); else location.hash = id;
   };
+  P.current = function () { return current; };
+  P.isBuilt = function (id) { return !!built[id]; };
   function route() {
     var id = location.hash.slice(1), arg = passArg; passArg = undefined;
     if (ORDER.indexOf(id) < 0) id = "home";
@@ -300,7 +320,7 @@
     $("stage").scrollTop = 0;
     var first = !current; current = id;
     P.views[id].enter(arg);
-    document.querySelectorAll("#dock button").forEach(function (b) {
+    document.querySelectorAll("[data-go]").forEach(function (b) {
       if (b.getAttribute("data-go") === id) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
     });
     if (!first) { var h = sec.querySelector("h1"); h.tabIndex = -1; h.focus({ preventScroll: true }); }
@@ -320,7 +340,7 @@
     var hint = el("p.gift-hint", {}, V.hint), title = el("h1", {}, V.title);
     P.clear(holder).append(el("span.code", {}, C.APP_TITLE + " · " + C.EDITION_TAG), gift, el("div.gift-copy", {}, title, el("p", {}, V.warning), hint));
     holder.hidden = false; holder.className = "parcel";
-    ["bezel", "stage", "dock"].forEach(function (i) { $(i).inert = true; });
+    ["bezel", "stage", "dock", "deskbar", "wing"].forEach(function (i) { $(i).inert = true; });
 
     function open() {
       if (opened) return;
@@ -331,7 +351,7 @@
       function leave() {
         if (left) return;
         left = true; holder.onclick = null; holder.classList.add("leaving");
-        ["bezel", "stage", "dock"].forEach(function (i) { $(i).inert = false; });
+        ["bezel", "stage", "dock", "deskbar", "wing"].forEach(function (i) { $(i).inert = false; });
         setTimeout(function () { holder.hidden = true; P.clear(holder); }, calm ? 300 : 700);
       }
       setTimeout(function () {
@@ -373,14 +393,12 @@
   setTheme(S.theme); paintSound(); clock(); setInterval(clock, 5000);
   $("star").append(P.pic("star", "", { eager: true })); $("star").addEventListener("click", starTap);
   $("edition").textContent = C.EDITION_TAG;
-  $("sound").addEventListener("click", function () { P.audio.setSound(!S.sound); paintSound(); P.audio.play("tap"); });
-  $("theme").addEventListener("click", function () {
-    var i = C.THEMES.findIndex(function (t) { return t.id === S.theme; });
-    P.toast(setTheme(C.THEMES[(i + 1) % C.THEMES.length].id).name); P.audio.play("tap");
-  });
+  $("sound").addEventListener("click", P.toggleSound);
+  $("theme").addEventListener("click", P.nextTheme);
   DOCK.forEach(function (d) { $("dock").append(el("button", { "data-go": d[0], onclick: function () { P.go(d[0]); } }, P.icon(d[0] === "log" ? "log" : d[0]), el("span", {}, d[1]))); });
   ORDER.forEach(function (id) { $("stage").append(el("section.view", { id: "view-" + id, hidden: true })); });
   window.addEventListener("hashchange", route);
   $("pocket").append(P.dust(12));
+  P.atelier();
   route(); parcel();
 })();

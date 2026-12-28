@@ -130,7 +130,7 @@
       } catch (e) { /* no share sheet here */ }
       P.modal(title, [
         el("img.keepsake", { src: url, alt: title }),
-        el("p.hint", {}, "Tap & hold image to save (iPhone Safari)."),
+        el("p.hint.touch", {}, "Tap & hold image to save (iPhone Safari)."),
         el("div.row", {}, el("a.btn.primary", { href: url, download: name }, P.icon("save"), "Download PNG"), share)
       ], { onclose: function () { setTimeout(function () { URL.revokeObjectURL(url); }, 4000); } });
     }).catch(function () { P.toast("Gambarnya gagal dibuat. Coba sekali lagi ya."); });

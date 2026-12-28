@@ -125,26 +125,41 @@
     }
   }
   A.songPlaying = false;
-  A.songStart = guard(function () {
+  var ducked = false, duckTimer = 0; // ambience waiting for the video to finish
+  A.songStart = guard(function (soft) {
     A.unlock();
+    ducked = false; clearTimeout(duckTimer);
     if (P.video) P.video.pause(); // one source at a time
-    A.songPlaying = true;
+    A.songPlaying = true; P.notify();
     if (C.LOCAL_SONG_ENABLED === true) {
       if (!localSong) {
         localSong = new Audio(C.LOCAL_SONG_PATH);
         localSong.loop = true;
-        localSong.addEventListener("error", function () { localSong = null; if (A.songPlaying) synthStart(); });
+        localSong.addEventListener("error", function () { localSong = null; if (A.songPlaying) synthStart(soft); });
       }
-      localSong.muted = !P.state.sound;
+      localSong.muted = !P.state.sound; fadeLocal(1, soft === true ? 800 : 0);
       var p = localSong.play();
       if (p && p.catch) p.catch(function () {});
       return;
     }
-    synthStart();
+    synthStart(soft);
   });
-  function synthStart() {
+  var fadeTimer = 0;
+  function fadeLocal(to, ms, then) { // <audio> has no gain node; iOS ignores volume and simply plays or stops
+    clearInterval(fadeTimer);
+    if (!ms) { localSong.volume = to; if (then) then(); return; }
+    var from = to ? 0 : localSong.volume, n = 0, steps = Math.ceil(ms / 25), song = localSong;
+    song.volume = from;
+    fadeTimer = setInterval(function () {
+      n++; song.volume = Math.max(0, Math.min(1, from + (to - from) * n / steps));
+      if (n >= steps) { clearInterval(fadeTimer); if (then) then(); }
+    }, 25);
+  }
+  function synthStart(soft) {
     if (!ctx) return;
-    songBus = ctx.createGain(); songBus.gain.value = 1; songBus.connect(master);
+    songBus = ctx.createGain(); songBus.gain.value = soft === true ? 0 : 1;
+    if (soft === true) songBus.gain.linearRampToValueAtTime(1, ctx.currentTime + 1.2);
+    songBus.connect(master);
     crackleBus = ctx.createGain(); crackleBus.gain.value = P.state.crackle ? 1 : 0; crackleBus.connect(songBus);
     nextBar = ctx.currentTime + .35; bar = 0;
     clearInterval(timer); timer = setInterval(schedule, 300); schedule();
@@ -152,13 +167,26 @@
   A.songStop = guard(function () {
     A.songPlaying = false;
     clearInterval(timer);
-    if (localSong) localSong.pause();
+    if (localSong) { var song = localSong; fadeLocal(0, 250, function () { song.pause(); }); }
     if (songBus) {
       var bus = songBus; songBus = null;
-      bus.gain.setTargetAtTime(0, ctx.currentTime, .12);
-      setTimeout(function () { bus.disconnect(); }, 900);
+      bus.gain.cancelScheduledValues(ctx.currentTime);
+      bus.gain.setValueAtTime(bus.gain.value, ctx.currentTime);
+      bus.gain.linearRampToValueAtTime(0, ctx.currentTime + .25);
+      setTimeout(function () { bus.disconnect(); }, 320);
     }
+    ducked = false; clearTimeout(duckTimer);
+    P.notify();
   });
+  // The video takes over for as long as it plays, then the ambience returns if it was on.
+  A.duck = function () {
+    clearTimeout(duckTimer);
+    if (A.songPlaying) { A.songStop(); ducked = true; }
+  };
+  A.unduck = function () { // short wait: scrubbing the video sends pause, then play
+    clearTimeout(duckTimer);
+    if (ducked) duckTimer = setTimeout(function () { if (ducked) A.songStart(true); }, 500);
+  };
 
   /* ---------- pocket radio: static fades into a chord as you get closer ---------- */
   var radio = null;
@@ -193,10 +221,19 @@
     setTimeout(function () { r.s.stop(); r.oscs.forEach(function (o) { o.stop(); }); }, 700);
   });
 
+  /* iOS suspends or "interrupts" the context when the app loses focus. Resume on return, and again
+     on the next touch, because Safari may only allow it inside a gesture. */
+  function wake() {
+    if (!ctx || document.hidden || ctx.state === "running" || ctx.state === "closed") return;
+    var p = ctx.resume(); if (p && p.catch) p.catch(function () {});
+  }
   document.addEventListener("visibilitychange", guard(function () {
-    if (!ctx) return;
-    var p = document.hidden ? ctx.suspend() : ctx.resume();
-    if (p && p.catch) p.catch(function () {});
+    if (ctx && document.hidden) { var p = ctx.suspend(); if (p && p.catch) p.catch(function () {}); } else wake();
     if (localSong && A.songPlaying) { if (document.hidden) localSong.pause(); else localSong.play().catch(function () {}); }
   }));
+  window.addEventListener("pageshow", guard(wake));
+  document.addEventListener("pointerdown", guard(function () {
+    wake();
+    if (localSong && A.songPlaying && localSong.paused) localSong.play().catch(function () {});
+  }), true);
 })();
