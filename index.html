@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="oat">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#EFE5D8">
+<meta name="format-detection" content="telephone=no">
+<title>AGAY × MICA</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 6 62 37l34 2-26 21 9 33-29-19-29 19 9-33L4 39l34-2z' fill='%2354241d'/%3E%3C/svg%3E">
+<script>
+/* paint the saved theme before first render */
+try { var t = JSON.parse(localStorage.getItem("agay-mica-pocket:v1") || "{}").theme; if (/^(oat|campfire|matcha)$/.test(t)) document.documentElement.setAttribute("data-theme", t); } catch (e) {}
+</script>
+<link rel="stylesheet" href="./css/style.css">
+<script defer src="./js/config.js"></script>
+<script defer src="./js/asset-manifest.js"></script>
+<script defer src="./js/sprites.js"></script>
+<script defer src="./js/audio.js"></script>
+<script defer src="./js/receipt.js"></script>
+<script defer src="./js/games.js"></script>
+<script defer src="./js/app.js"></script>
+</head>
+<body>
+<div class="pocket" id="pocket">
+  <div class="bezel" id="bezel">
+    <button type="button" class="starbtn" id="star" aria-label="Stitched felt star"></button>
+    <span class="edition" id="edition"></span>
+    <time class="clock" id="clock"></time>
+    <button type="button" class="iconbtn" id="sound" aria-label="Sound"></button>
+    <button type="button" class="iconbtn" id="theme"><i class="dots"></i></button>
+  </div>
+  <main class="stage" id="stage"></main>
+  <nav class="dock" id="dock" aria-label="Main"></nav>
+  <div class="parcel" id="parcel" hidden></div>
+  <div class="toast" id="toast" role="status"></div>
+</div>
+<noscript>Kotak ini butuh JavaScript untuk dibuka.</noscript>
+</body>
+</html>
