@@ -277,5 +277,29 @@ window.POCKET_CONFIG = {
     draftTicket: "DRAFT",
     draftVerdict: "mesinnya nunggu pilihan kamu.",
     draftHint: "Print dulu, baru bisa disimpan atau ditempel."
+  },
+
+  // Sound. The mode is only the starting point; the speaker button remembers what the visitor picks.
+  SOUND: { defaultMode: "full", full: "ATELIER FULL", soft: "SOFT NIGHT", muted: "MUTED" },
+  SFX_OVERRIDES: {},                      // optional own samples, e.g. { stamp: "./assets/sfx/stamp.mp3" }; see README
+
+  // Short labels and lines for the finishing touches
+  EXTRAS: {
+    voucherPass: "Voucher pass",
+    voucherBack: "Back to card",
+    claimPass: "Claim pass",
+    claimCopy: "Copy claim",
+    entryDeleted: "Catatan dihapus.",
+    undo: "Undo",
+    dailyTitle: "TODAY'S QUIET NOTE",
+    daily: [
+      "nggak semua hari harus produktif. ada hari yang tugasnya cuma lewat.",
+      "minum air, lurusin bahu, lanjut lagi pelan-pelan.",
+      "kalau lagi capek, istirahat. bukan menyerah, cuma parkir sebentar.",
+      "sesuatu yang manis hari ini hukumnya wajib. boleh kue, boleh kabar.",
+      "langitnya nggak buru-buru. kamu juga boleh.",
+      "simpan satu hal lucu hari ini, nanti ceritain ke aku.",
+      "you're doing fine. serius, aku perhatiin."
+    ]
   }
 };

@@ -7,11 +7,13 @@
 
   /* ---------- toast + modal ---------- */
   var toastTimer;
-  P.toast = function (msg) {
+  P.toast = function (msg, action) { // action: { label, run } adds one button and stays longer
     var t = $("toast"), open = document.querySelector("dialog[open]");
     (open || $("pocket")).append(t); // dialogs live in the top layer, so the toast joins them
-    t.textContent = msg; t.classList.add("show");
-    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove("show"); }, 2400);
+    function hide() { t.classList.remove("show", "act"); }
+    t.textContent = msg; t.classList.add("show"); t.classList.toggle("act", !!action);
+    if (action) t.append(el("button", { onclick: function () { hide(); action.run(); } }, action.label));
+    clearTimeout(toastTimer); toastTimer = setTimeout(hide, action ? 6000 : 2400);
   };
   P.modal = function (title, body, opts) {
     opts = opts || {};
@@ -21,7 +23,7 @@
       if (opts.onclose) opts.onclose();
     }
     function close() { if (dlg.close) dlg.close(); else done(); }
-    dlg.append(el("div.modal-top", {}, el("h2", {}, opts.bare ? "" : title), el("button.iconbtn", { "aria-label": "Close", onclick: close }, el("kbd", { "aria-hidden": "true" }, "ESC"), P.icon("close"))), el("div.modal-body", {}, body));
+    dlg.append(el("div.modal-top", {}, el("h2", {}, opts.bare ? "" : title), el("button.iconbtn", { "aria-label": "Close", onclick: function () { P.audio.play("back"); close(); } }, el("kbd", { "aria-hidden": "true" }, "ESC"), P.icon("close"))), el("div.modal-body", {}, body));
     dlg.addEventListener("close", done);
     dlg.addEventListener("click", function (e) { if (e.target === dlg) close(); });
     document.body.append(dlg);
@@ -49,7 +51,7 @@
   P.toggleSound = function () { P.audio.setSound(!S.sound); paintSound(); P.audio.play("tap"); };
   P.nextTheme = function () {
     var i = C.THEMES.findIndex(function (t) { return t.id === S.theme; });
-    P.toast(setTheme(C.THEMES[(i + 1) % C.THEMES.length].id).name); P.audio.play("tap");
+    P.toast(setTheme(C.THEMES[(i + 1) % C.THEMES.length].id).name); P.audio.play("theme");
   };
   P.setTheme = setTheme;
   function setTheme(id) {
@@ -62,8 +64,29 @@
   }
   function paintSound() {
     var b = $("sound");
-    P.clear(b).append(P.icon(S.sound ? "sound" : "mute"));
-    b.setAttribute("aria-pressed", String(S.sound));
+    var m = P.audio.mode(), names = C.SOUND || {};
+    P.clear(b).append(P.icon({ full: "sound", soft: "soft", muted: "mute" }[m]));
+    b.setAttribute("aria-label", "Sound: " + (names[m] || m));
+    MODES.forEach(function (k) { if (modeBtns[k]) modeBtns[k].setAttribute("aria-pressed", String(k === m)); });
+  }
+  // The speaker opens three choices inside the bezel, so nothing below is ever covered.
+  var MODES = ["full", "soft", "muted"], modeBtns = {}, soundTimer;
+  function soundMenu(open) {
+    clearTimeout(soundTimer);
+    $("bezel").classList.toggle("choosing", open); $("sound").setAttribute("aria-expanded", String(open));
+  }
+  function buildSoundMenu() {
+    var names = C.SOUND || {};
+    $("sound").before(el("div.soundmodes", { id: "soundmodes", role: "group", "aria-label": "Sound mode" }, MODES.map(function (m) {
+      return (modeBtns[m] = el("button", { onclick: function () {
+        P.audio.setMode(m); paintSound(); P.audio.play("confirm");
+        clearTimeout(soundTimer); soundTimer = setTimeout(function () { soundMenu(false); }, 900);
+      } }, names[m] || m));
+    })));
+    $("sound").setAttribute("aria-controls", "soundmodes"); $("sound").setAttribute("aria-expanded", "false");
+    $("sound").addEventListener("click", function () { P.audio.play("tap"); soundMenu(!$("bezel").classList.contains("choosing")); });
+    document.addEventListener("pointerdown", function (e) { if (!$("bezel").contains(e.target)) soundMenu(false); });
+    $("bezel").addEventListener("keydown", function (e) { if (e.key === "Escape") { soundMenu(false); $("sound").focus(); } });
   }
   function clock() {
     var d = new Date(), p = function (n) { return (n < 10 ? "0" : "") + n; };
@@ -125,7 +148,7 @@
     }
 
     /* YouTube: visible player, state drives the turntable */
-    var player = null, status = "idle", videoOn = false, watchdog = 0; // idle | loading | ready | failed
+    var player = null, status = "idle", videoOn = false, watchdog = 0, lifted = 0; // idle | loading | ready | failed
     P.video = { pause: function () { try { if (player && player.pauseVideo && videoOn) player.pauseVideo(); } catch (e) { /* player gone */ } }, playing: function () { return videoOn; } };
 
     function api(ok, bad) {
@@ -152,8 +175,8 @@
             onReady: function () { clearTimeout(watchdog); status = "ready"; paint(); },
             onError: fail,
             onStateChange: function (e) {
-              if (e.data === 1) { videoOn = true; P.audio.duck(); }
-              else if (e.data === 2 || e.data === 0) { videoOn = false; P.audio.unduck(); }
+              if (e.data === 1) { if (!videoOn && Date.now() - lifted > 1500) P.audio.play("needle"); videoOn = true; P.audio.duck(); }
+              else if (e.data === 2 || e.data === 0) { videoOn = false; lifted = Date.now(); P.audio.unduck(); }
               else return;
               paint();
             }
@@ -233,7 +256,7 @@
 
   /* ---------- 06 DIARY.LOG ---------- */
   P.views.log = (function () {
-    var V = C.DIARY, area, date, slip, vouch, ledger, moodBtns = {};
+    var V = C.DIARY, X = C.EXTRAS || {}, area, date, slip, vouch, ledger, sheet = null, moodBtns = {};
     function mood(id) { return (V.moods.filter(function (m) { return m.id === id; })[0] || V.moods[0]).label; }
     function vouchers() { return C.BOX.cards.concat(C.BOX.secret).filter(function (c) { return c.id === "hibiscus" ? S.hibiscus : S.cards.indexOf(c.id) >= 0; }).map(function (c) { return c.voucher + (S.stamps[c.id] ? " (redeemed)" : ""); }); }
     function attached() { return S.attach && S.receipt; }
@@ -258,13 +281,25 @@
         el("button.tiny", { onclick: function () { P.go("box", "shelf"); } }, "See shelf"));
       P.clear(ledger).append(el("div.gauge-top", {}, el("h2", {}, "Saved entries"), el("b", {}, String(S.entries.length))));
       ledger.append.apply(ledger, entries());
+      if (sheet && sheet.isConnected) { P.clear(sheet); sheet.append.apply(sheet, entries()); }
+    }
+    function remove(e, box) {
+      P.save({ entries: S.entries.filter(function (x) { return x !== e; }) });
+      P.audio.play("puff"); paint();
+      var next = box.querySelector(".del"); if (next) next.focus({ preventScroll: true });
+      P.toast(X.entryDeleted || "Deleted.", { label: X.undo || "Undo", run: function () {
+        P.save({ entries: S.entries.concat(e).sort(function (a, b) { return a.at - b.at; }) });
+        P.audio.play("tap"); paint();
+      } });
     }
     function openArchive() {
-      P.modal("Saved entries", entries(), { cls: "sheet" });
+      sheet = el("div", {}, entries());
+      P.modal("Saved entries", sheet, { cls: "sheet" });
     }
     function entries() {
       return S.entries.length ? S.entries.slice().reverse().map(function (e) {
-        return el("article.entry", {}, el("div.entry-top", {}, P.icon(e.mood), el("span.label", {}, P.receipt.when(e.at)), el("span.label", {}, mood(e.mood))),
+        return el("article.entry", {}, el("div.entry-top", {}, P.icon(e.mood), el("span.label", {}, P.receipt.when(e.at)), el("span.label", {}, mood(e.mood)),
+            el("button.del", { "aria-label": "Delete the note from " + P.receipt.when(e.at), onclick: function (ev) { remove(e, ev.currentTarget.closest(".entry").parentNode); } }, P.icon("close"))),
           el("p", {}, e.text), e.receipt ? el("small", {}, "Ticket " + e.receipt) : null);
       }) : [el("p.center.dim", {}, V.archiveEmpty)];
     }
@@ -277,7 +312,7 @@
         ledger = el("aside.ledger.brass", { "aria-label": "Saved entries" }); slip = el("div.attached"); vouch = el("div.attached");
         function keep(e) {
           var ok = P.save({ entries: S.entries.concat(e), draft: "", attach: false });
-          P.audio.play("seal"); setTimeout(function () { area.value = ""; paint(); }, 400);
+          P.audio.play("page"); setTimeout(function () { area.value = ""; paint(); }, 400);
           return ok;
         }
         var direct = C.DIRECT_WHATSAPP_ENABLED !== false;
@@ -304,7 +339,7 @@
   var ORDER = ["home", "bear", "box", "receipt", "desk", "vinyl", "log"], DOCK = [["home", "HOME"], ["bear", "BEAR"], ["box", "BOX"], ["vinyl", "VINYL"], ["log", "LOG"]];
   var current = null, built = {}, passArg;
   P.go = function (id, arg) {
-    passArg = arg; P.audio.play("tap");
+    passArg = arg; P.audio.play(id === "home" ? "back" : "tap");
     if (location.hash === "#" + id) route(); else location.hash = id;
   };
   P.current = function () { return current; };
@@ -317,7 +352,7 @@
     if (current) { P.views[current].leave(); $("view-" + current).hidden = true; }
     if (!built[id]) { P.views[id].build(sec); built[id] = true; }
     sec.hidden = false; sec.style.setProperty("--dir", dir);
-    $("stage").scrollTop = 0;
+    $("stage").scrollTop = 0; $("pocket").setAttribute("data-at", id);
     var first = !current; current = id;
     P.views[id].enter(arg);
     document.querySelectorAll("[data-go]").forEach(function (b) {
@@ -359,7 +394,7 @@
           el("i.rule"), el("span.label", {}, "EDITION " + C.EDITION_TAG), el("span.label", {}, K.curated), el("p", {}, K.line),
           el("div.cert-foot", {}, el("span", {}, el("b", {}, K.sign), el("small", {}, K.role)), P.pic("star", "", { eager: true })));
         holder.classList.add("certified"); holder.append(plate);
-        P.audio.play("prize"); P.motesFrom(plate, 20);
+        P.audio.play("certificate"); P.motesFrom(plate, 20);
         holder.onclick = leave; // tap to skip ahead
       }, calm ? 200 : 1900);
       setTimeout(leave, calm ? 2600 : 5000);
@@ -370,7 +405,7 @@
   var taps = 0, tapTimer;
   function starTap() {
     var b = $("star");
-    P.audio.play("star"); taps++; clearTimeout(tapTimer); tapTimer = setTimeout(function () { taps = 0; }, 2600);
+    P.audio.play("star", taps); taps++; clearTimeout(tapTimer); tapTimer = setTimeout(function () { taps = 0; }, 2600);
     if (b.animate && !P.calm()) b.animate([{ transform: "scale(1)" }, { transform: "scale(" + (1.08 + taps * .05) + ") rotate(" + taps * 3 + "deg)" }, { transform: "scale(1)" }], { duration: 380, easing: "cubic-bezier(.22,1,.36,1)" });
     if (taps < 5) return;
     taps = 0; P.save({ hibiscus: true }); P.audio.play("secret");
@@ -390,10 +425,9 @@
 
   /* ---------- boot ---------- */
   document.title = C.APP_TITLE;
-  setTheme(S.theme); paintSound(); clock(); setInterval(clock, 5000);
+  setTheme(S.theme); buildSoundMenu(); paintSound(); clock(); setInterval(clock, 5000);
   $("star").append(P.pic("star", "", { eager: true })); $("star").addEventListener("click", starTap);
   $("edition").textContent = C.EDITION_TAG;
-  $("sound").addEventListener("click", P.toggleSound);
   $("theme").addEventListener("click", P.nextTheme);
   DOCK.forEach(function (d) { $("dock").append(el("button", { "data-go": d[0], onclick: function () { P.go(d[0]); } }, P.icon(d[0] === "log" ? "log" : d[0]), el("span", {}, d[1]))); });
   ORDER.forEach(function (id) { $("stage").append(el("section.view", { id: "view-" + id, hidden: true })); });

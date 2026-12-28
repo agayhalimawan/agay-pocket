@@ -47,17 +47,28 @@
       sub.textContent = amb ? A.ambient : (video ? A.playing : A.paused) + " · " + C.FAVORITE_SONG_ARTIST;
       disc.classList.toggle("on", video || amb);
     }
-    node.append(bear.node, line, P.gauge(),
-      el("div.row", {}, el("button.btn", { onclick: bear.patHead }, P.icon("bear"), A.pat),
+    // On 01 BEAR the big window has the bear, so the wing shows the hour and a note instead
+    var X = C.EXTRAS || {}, time = el("time.status-time"), sky = el("span.label"), day = el("span.status-day"), daily = el("p.status-note");
+    var status = el("div.status-card.brass", {}, el("div.porthole", {}, el("i.sun"), el("i.stars"), P.svg("0 0 400 120", '<path d="M0 120V84q40-22 84-8 40-40 92-14 52-34 100 2 62-26 124 12v44z"/>', "hills")),
+      time, el("div.status-line", {}, sky, day), el("i.rule"), el("span.label", {}, X.dailyTitle), daily);
+    function tick() {
+      var d = new Date(), two = function (n) { return (n < 10 ? "0" : "") + n; }, p = P.phase(), notes = X.daily || [];
+      time.textContent = two(d.getHours()) + ":" + two(d.getMinutes()); status.setAttribute("data-phase", p);
+      sky.textContent = C.BEAR.phases[p]; day.textContent = P.receipt.when(d.getTime()).slice(0, 10);
+      if (notes.length) daily.textContent = notes[Math.floor((d.getTime() / 6e4 - d.getTimezoneOffset()) / 1440) % notes.length];
+      bear.sky();
+    }
+    node.append(bear.node, status, line, P.gauge(),
+      el("div.row.care", {}, el("button.btn", { onclick: bear.patHead }, P.icon("bear"), A.pat),
         el("button.btn", { onclick: function () { bear.serve("latte"); } }, P.icon("cozy"), A.serve)),
       el("div.strip", {}, el("div.gauge-top", {}, el("span.label", {}, A.collection), secret, count), badges),
       el("div.pills", { role: "group", "aria-label": "Theme" }, C.THEMES.map(function (t) {
-        return (themes[t.id] = el("button.pill", { onclick: function () { P.setTheme(t.id); P.audio.play("tap"); } }, t.name));
+        return (themes[t.id] = el("button.pill", { onclick: function () { P.setTheme(t.id); P.audio.play("theme"); } }, t.name));
       })),
       el("button.nowplaying", { onclick: function () { P.go("vinyl"); } }, disc, el("span", {}, track, sub), P.icon("right")),
       P.keys("1–6", "modules", "H", "home", "T", "theme", "M", "sound"));
-    P.watch(paint); paint(); bear.sky(); bear.say(C.BEAR.idle[P.phase()]);
-    setInterval(bear.sky, 30000);
+    P.watch(paint); paint(); tick(); bear.say(C.BEAR.idle[P.phase()]);
+    setInterval(tick, 5000);
   }
 
   function keyboard(e) {

@@ -47,6 +47,20 @@ Side A memutar video YouTube lewat player resminya. Player harus tetap terlihat,
 
 Mau ambience-nya memakai MP3 sendiri? Lihat `assets/audio/README.txt`.
 
+## Efek suara
+
+Semua efek suara dibuat langsung di browser (Web Audio), jadi tidak ada file yang diunduh. Tombol speaker membuka tiga pilihan: `ATELIER FULL`, `SOFT NIGHT` dan `MUTED`. Pilihan terakhir diingat.
+
+Mau pakai sampel sendiri? Taruh filenya di `assets/sfx/`, lalu isi `SFX_OVERRIDES` di `js/config.js`:
+
+```js
+SFX_OVERRIDES: { stamp: "./assets/sfx/stamp.mp3", needle: "./assets/sfx/needle.mp3" }
+```
+
+- Nama yang bisa diganti ada di objek `SFX` di `js/audio.js` (misalnya `tap`, `untie`, `reveal`, `print`, `secret`).
+- Hanya path lokal `./` yang dibaca. Kalau kosong, tidak ada request. Kalau file gagal dimuat, suara bawaan tetap dipakai.
+- Pakai rekaman sendiri atau yang jelas berlisensi CC0 (misalnya filter "Creative Commons 0" di Freesound). Unduh dan simpan di repo, jangan hotlink. MP3 atau M4A paling aman untuk iPhone.
+
 ## Catatan
 
 - iPhone: kalau tidak ada suara, cek saklar silent di samping HP.

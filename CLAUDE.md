@@ -15,6 +15,8 @@ Zero-build static site. Must work from a GitHub Pages subpath, Netlify Drop, and
 - One music source at a time: `POCKET.video.pause()` and `POCKET.audio.songStop()`.
 - Saved state is `POCKET.state`. Add keys to `DEFAULTS` in `sprites.js`; never rename existing ones.
 
+- Sounds: `POCKET.audio.play(name, arg)`, defined in `SFX` in `js/audio.js`. Route through `ch(roomAmount, pan)`, never straight to the master. Create panners only through `panner()` (older Safari has none). `state.sound` is on/off, `state.soundMode` is `full` or `soft`. Reduced motion does not change sound.
+- Never request a sample unless `SFX_OVERRIDES` names a local file.
 - Watch state with `POCKET.watch(fn)`; it runs after every `save`, and on `POCKET.notify()`.
 
 ## Laptop layout (900px and up)
@@ -29,4 +31,4 @@ Zero-build static site. Must work from a GitHub Pages subpath, Netlify Drop, and
 - Motion uses `--ease` and must respect `prefers-reduced-motion`.
 
 ## Check before shipping
-`for f in js/*.js; do node --check "$f"; done`, then open at 390×844, 360×800, 1366×768 and 1440×900 (wide and pocket) in all three themes: no console errors, 404s or horizontal scroll.
+`for f in js/*.js; do node --check "$f"; done`, then open at 390×844, 360×800, 1280×720, 1366×768 and 1440×900 (wide and pocket) in all three themes: no console errors, 404s or horizontal scroll.

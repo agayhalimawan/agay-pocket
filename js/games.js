@@ -58,7 +58,7 @@
     P.save({ affection: Math.min(100, S.affection + n) });
     if (S.affection === 100 && !S.polaroid) {
       P.save({ polaroid: true });
-      setTimeout(function () { P.audio.play("prize"); P.showPolaroid(); }, 700);
+      setTimeout(function () { P.audio.play("reveal", "SECRET"); P.showPolaroid(); }, 700);
     }
   }
   function propArt(id) {
@@ -73,7 +73,7 @@
       var now = Date.now();
       if (now - lastPat < 420) return;
       lastPat = now;
-      P.audio.play("pat"); love(6); P.motes(x, y, 7);
+      love(6); P.audio.play("pat", S.affection); P.motes(x, y, 7);
       wrap.classList.add("blush"); clearTimeout(blushTimer);
       blushTimer = setTimeout(function () { wrap.classList.remove("blush"); }, 1800);
       if (Math.random() < .45 || S.affection <= 6) say(P.pick(B.pat));
@@ -177,7 +177,7 @@
     return card;
   }
   P.showCard = function (c, onclose) {
-    var v = C.BOX, T = v.pass, gold = c.id === "hibiscus" ? ".gold" : "";
+    var v = C.BOX, T = v.pass, X = C.EXTRAS || {}, gold = c.id === "hibiscus" ? ".gold" : "";
     var claim = v.claimMessage + "\n" + c.no + " · " + c.voucher;
     var mark = el("div.stampmark", { "aria-hidden": "true" }), stampBtn = el("button.btn.stampbtn", { onclick: toggle });
     var front = el("div.cardface.front", {}, foil(el("div.excard.brass" + gold, {},
@@ -194,7 +194,7 @@
 
     function turn(on) {
       flip.classList.toggle("turned", on); front.inert = on; back.inert = !on;
-      P.clear(turnBtn).append(P.icon("flip"), on ? T.back : T.flip);
+      P.clear(turnBtn).append(P.icon("flip"), on ? X.voucherBack || T.back : X.voucherPass || T.flip);
     }
     function paint() {
       var at = S.stamps[c.id];
@@ -210,12 +210,12 @@
       if (next[c.id]) { P.audio.play("stamp"); P.toast(T.toast); P.motesFrom(mark, 8); } else P.audio.play("tap");
     }
     turn(false); paint();
-    P.modal(c.no, [flip, el("div.row", {}, turnBtn, P.claimButton(claim))], { onclose: onclose, bare: true });
+    P.modal(c.no, [flip, el("div.row.passrow", {}, turnBtn, P.claimButton(claim))], { onclose: onclose, bare: true });
   };
   // WhatsApp link, or a copy button when DIRECT_WHATSAPP_ENABLED is false
   P.claimButton = function (msg) {
-    if (C.DIRECT_WHATSAPP_ENABLED === false) return el("button.btn", { onclick: function () { P.copy(msg, "Claim copied"); } }, P.icon("copy"), C.BOX.claimCopy);
-    return el("a.btn", { href: P.waLink(msg), target: "_blank", rel: "noopener noreferrer" }, P.icon("send"), C.BOX.claim);
+    if (C.DIRECT_WHATSAPP_ENABLED === false) return el("button.btn", { onclick: function () { P.copy(msg, "Claim copied"); } }, P.icon("copy"), (C.EXTRAS || {}).claimCopy || C.BOX.claimCopy);
+    return el("a.btn", { href: P.waLink(msg), target: "_blank", rel: "noopener noreferrer" }, P.icon("send"), (C.EXTRAS || {}).claimPass || C.BOX.claim);
   };
 
   P.views.box = (function () {
@@ -230,17 +230,28 @@
       parent.append(n); return n;
     }
     function parcel(px, i) {
-      var tones = [["#c79a6b", "#5b3c2c"], ["#d9c3a0", "#8a4a35"], ["#a97b52", "#efe2cc"], ["#cfae86", "#4e5b45"], ["#b98a5c", "#33241d"]][i % 5];
+      // [paper, ribbon, width, height]: oat kraft, espresso, sage, cream; champagne ribbons in between
+      var k = [["#c79a6b", "#e3c987", 40, 35], ["#5f4232", "#d9bd7d", 36, 43], ["#dccaa8", "#8a4a35", 42, 30], ["#8c9a7c", "#efe2cc", 38, 38], ["#b98a5c", "#4b3226", 40, 32],
+        ["#cfae86", "#5d6b52", 36, 41], ["#a97b52", "#e3c987", 42, 34], ["#e3d5ba", "#b08a42", 38, 29], ["#6b4c39", "#efe2cc", 40, 37], ["#99a688", "#5b3c2c", 36, 33]][i % 10], hw = k[2] / 2, h = k[3];
+      var shade = g(svg, { cx: 0, cy: 1.5, rx: hw + 5, ry: 4.5, fill: "url(#shade)" }, "ellipse");
       var n = g(svg, { "class": "parcel" });
-      g(n, { x: -20, y: -34, width: 40, height: 34, rx: 2, fill: tones[0] }, "rect");
-      g(n, { x: -22, y: -38, width: 44, height: 9, rx: 2, fill: tones[0] }, "rect");
-      g(n, { x: -22, y: -29.5, width: 44, height: 1.5, fill: "#000", opacity: .16 }, "rect");
-      g(n, { x: -3, y: -38, width: 6, height: 38, fill: tones[1] }, "rect");
-      g(n, { d: "M0-38c-4-9-15-9-13-2 1 3 8 3 13 2Zm0 0c4-9 15-9 13-2-1 3-8 3-13 2Z", fill: tones[1] }, "path");
-      var p = { x: px, y: FLOOR, home: px, n: n, vy: 0 };
+      g(n, { x: -hw, y: -h + 4, width: k[2], height: h - 4, rx: 2, fill: k[0] }, "rect");
+      g(n, { x: -hw, y: -h + 4, width: k[2], height: h - 4, rx: 2, fill: "url(#box)" }, "rect");
+      g(n, { x: -hw - 2, y: -h, width: k[2] + 4, height: 9, rx: 2, fill: k[0] }, "rect");
+      g(n, { x: -hw - 2, y: -h, width: k[2] + 4, height: 1.2, rx: .6, fill: "#fff", opacity: .3 }, "rect");
+      g(n, { x: -hw - 2, y: -h + 8.5, width: k[2] + 4, height: 1.6, fill: "#000", opacity: .2 }, "rect");
+      g(n, { x: -3, y: -h, width: 6, height: h, fill: k[1] }, "rect");
+      g(n, { x: -3, y: -h, width: 1.4, height: h, fill: "#fff", opacity: .25 }, "rect");
+      g(n, { d: "M0 0c-4-9-15-9-13-2 1 3 8 3 13 2Zm0 0c4-9 15-9 13-2-1 3-8 3-13 2Z", fill: k[1], transform: "translate(0 " + -h + ")" }, "path");
+      var p = { x: px, y: FLOOR, home: px, n: n, vy: 0, hold: h + 20, shade: shade };
       place(p); return p;
     }
-    function place(p) { p.n.setAttribute("transform", "translate(" + p.x.toFixed(2) + " " + p.y.toFixed(2) + ")"); }
+    function place(p) {
+      p.n.setAttribute("transform", "translate(" + p.x.toFixed(2) + " " + p.y.toFixed(2) + ")");
+      var up = Math.max(0, Math.min(1, (FLOOR - p.y) / 90)); // the shadow softens as the parcel rises, and never falls into the chute
+      p.shade.setAttribute("transform", "translate(" + p.x.toFixed(2) + " " + FLOOR + ") scale(" + (1 - up * .35).toFixed(3) + ")");
+      p.shade.setAttribute("opacity", p.x > 240 ? 0 : (1 - up * .8).toFixed(2));
+    }
 
     function draw() {
       claw.setAttribute("transform", "translate(" + x.toFixed(2) + " 0)");
@@ -248,8 +259,9 @@
       prongL.parentNode.setAttribute("transform", "translate(0 " + y.toFixed(2) + ")");
       prongL.setAttribute("transform", "rotate(" + (open * 24).toFixed(2) + ")");
       prongR.setAttribute("transform", "rotate(" + (-open * 24).toFixed(2) + ")");
-      if (grabbed) { grabbed.x = x; grabbed.y = y + 58; place(grabbed); }
+      if (grabbed) { grabbed.x = x; grabbed.y = y + grabbed.hold; place(grabbed); }
     }
+    function pan() { return ((x - minX) / (CHUTE - minX) * 2 - 1) * .6; }
     function set(m) { mode = m; t = 0; }
     function say(s) { status.textContent = s; }
 
@@ -263,11 +275,11 @@
         else if (target !== null) x += Math.max(-260 * dt, Math.min(260 * dt, target - x));
         x = Math.max(minX, Math.min(236, x));
         tick += Math.abs(x - old);
-        if (tick > 16) { tick = 0; P.audio.play("slide"); }
+        if (tick > 16) { tick = 0; P.audio.play("slide", pan()); }
       } else if (mode === "lower") {
         x += (grabbed_.x - x) * Math.min(1, 7 * dt);
         y += 185 * dt;
-        if (y >= FLOOR - 58) { y = FLOOR - 58; x = grabbed_.x; P.audio.play("grip"); set("grip"); }
+        if (y >= FLOOR - grabbed_.hold) { y = FLOOR - grabbed_.hold; x = grabbed_.x; P.audio.play("grip", pan()); set("grip"); }
       } else if (mode === "grip") {
         open = Math.max(.18, 1 - t / .3);
         if (t > .42) { grabbed = grabbed_; svg.append(grabbed.n); svg.append(claw); set("lift"); }
@@ -302,12 +314,12 @@
       // At most one charming slip, never twice in a row: every second drop is guaranteed.
       slipThis = S.drops % 2 === 0 && Math.random() < .35;
       P.save({ drops: slipThis ? S.drops + 1 : 0 });
-      held = 0; target = null; ready(false); say(V.working); P.audio.play("lower"); set("lower");
+      held = 0; target = null; ready(false); say(V.working); P.audio.play("drop", pan()); set("lower");
     }
     function win() {
       var left = V.cards.filter(function (c) { return !owned(c.id); }), card = P.pick(left.length ? left : V.cards);
       if (left.length) P.save({ cards: S.cards.concat(card.id) });
-      P.audio.play("prize"); P.motesFrom(glass, 14); renderShelf();
+      P.audio.play("reveal", card.rarity); P.motesFrom(glass, 14); renderShelf();
       P.showCard(card, function () {
         grabbed_.x = grabbed_.home; grabbed_.y = FLOOR - 200; grabbed_.floor = FLOOR; place(grabbed_);
         svg.insertBefore(grabbed_.n, claw);
@@ -367,12 +379,15 @@
     return {
       build: function (root) {
         header(root, "02", "BLIND.BOX", V.title, V.intro);
-        svg = P.svg("0 0 340 300", '<defs><linearGradient id="bx" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#4a342a"/><stop offset="1" stop-color="#2c1e18"/></linearGradient><linearGradient id="br" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ecd49a"/><stop offset=".5" stop-color="#c5a059"/><stop offset="1" stop-color="#8d6c33"/></linearGradient><radialGradient id="lamp" cx=".5" cy="0" r=".9"><stop offset="0" stop-color="#f6c98a" stop-opacity=".5"/><stop offset="1" stop-color="#f6c98a" stop-opacity="0"/></radialGradient></defs>' +
+        svg = P.svg("0 0 340 300", '<defs><linearGradient id="bx" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#4a342a"/><stop offset="1" stop-color="#2c1e18"/></linearGradient><linearGradient id="br" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ecd49a"/><stop offset=".5" stop-color="#c5a059"/><stop offset="1" stop-color="#8d6c33"/></linearGradient><radialGradient id="lamp" cx=".5" cy="0" r=".9"><stop offset="0" stop-color="#f6c98a" stop-opacity=".5"/><stop offset="1" stop-color="#f6c98a" stop-opacity="0"/></radialGradient><radialGradient id="cone" gradientUnits="userSpaceOnUse" cx="0" cy="24" r="230"><stop offset="0" stop-color="#ffe0a6" stop-opacity=".5"/><stop offset=".35" stop-color="#fbcb86" stop-opacity=".2"/><stop offset="1" stop-color="#f6c98a" stop-opacity="0"/></radialGradient><radialGradient id="pool"><stop offset="0" stop-color="#ffdda0" stop-opacity=".42"/><stop offset="1" stop-color="#ffdda0" stop-opacity="0"/></radialGradient><radialGradient id="shade"><stop offset="0" stop-color="#140a05" stop-opacity=".7"/><stop offset=".55" stop-color="#140a05" stop-opacity=".4"/><stop offset="1" stop-color="#140a05" stop-opacity="0"/></radialGradient><linearGradient id="box" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#2a1408" stop-opacity=".3"/></linearGradient><linearGradient id="floor" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#7d573e"/><stop offset="1" stop-color="#4a3021"/></linearGradient><radialGradient id="exit" cx=".5" cy="1" r=".9"><stop offset="0" stop-color="#ffc774" stop-opacity=".6"/><stop offset="1" stop-color="#ffc774" stop-opacity="0"/></radialGradient></defs>' +
           '<rect x="-260" width="600" height="300" fill="url(#bx)"/><rect x="-260" width="600" height="300" fill="url(#lamp)"/>' +
           '<g stroke="#000" stroke-opacity=".14"><path d="M-228 0v262M-171 0v262M-114 0v262M-57 0v262M0 0v262M57 0v262M114 0v262M171 0v262M228 0v262"/></g>' +
-          '<rect x="-260" y="262" width="600" height="38" fill="#6b4934"/><rect x="-260" y="262" width="600" height="2" fill="#c5a059"/>' +
+          '<rect x="-260" y="262" width="600" height="38" fill="url(#floor)"/><rect x="-260" y="262" width="600" height="2" fill="#c5a059"/>' +
           '<rect x="-260" y="18" width="600" height="6" fill="url(#br)"/>' +
-          '<g><path d="M262 210h78v52h-78z" fill="#1c1310"/><path d="M262 210v52M262 210h78" stroke="#c5a059" stroke-width="2" fill="none"/></g>');
+          [-210, -120, -30, 60, 150, 236].map(function (cx) { // gallery lamps hanging from the rail
+            return '<g transform="translate(' + cx + ' 0)"><path d="M-7 27 -50 262H50L7 27z" fill="url(#cone)"/><ellipse cy="263" rx="52" ry="7" fill="url(#pool)"/><path d="M-6 23H6l2.5 5h-17z" fill="url(#br)"/><ellipse cy="28" rx="6.5" ry="1.5" fill="#fff0cc"/></g>';
+          }).join("") +
+          '<g><path d="M262 210h78v52h-78z" fill="#1c1310"/><path d="M262 210h78v52h-78z" fill="url(#exit)"/><path d="M262 210v52M262 210h78" stroke="#c5a059" stroke-width="2" fill="none"/></g>');
         svg.setAttribute("preserveAspectRatio", "xMidYMid slice");
         for (var i = 0; i < 10; i++) parcels.push(parcel(226 - i * 50, i));
         parcels.forEach(function (p) { p.floor = FLOOR; });
@@ -384,10 +399,11 @@
         prongR = g(hand, { d: "M3 4q24 6 20 28-1 8-9 11", fill: "none", stroke: "url(#br)", "stroke-width": 4.5, "stroke-linecap": "round" }, "path");
         g(hand, { x: -9, y: -6, width: 18, height: 14, rx: 5, fill: "url(#br)" }, "rect");
         var front = g(svg, { "class": "front" }); // chute lip and floor cover what falls in
-        g(front, { x: 262, y: 262, width: 78, height: 38, fill: "#6b4934" }, "rect");
+        g(front, { x: 262, y: 262, width: 78, height: 38, fill: "url(#floor)" }, "rect");
         g(front, { x: 262, y: 262, width: 78, height: 2, fill: "#c5a059" }, "rect");
-        var out = g(front, { x: 301, y: 285, "text-anchor": "middle", fill: "#ecd9ae", "font-size": 9, "letter-spacing": 2, "font-family": "ui-monospace,Menlo,monospace" }, "text");
-        out.textContent = "OUT";
+        g(front, { "class": "guide", d: "m294 270 7 5 7-5", fill: "none", stroke: "#ffc774", "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round" }, "path");
+        var out = g(front, { x: 302, y: 290, "text-anchor": "middle", fill: "#ecd9ae", "font-size": 9, "letter-spacing": 2, "font-family": "ui-monospace,Menlo,monospace" }, "text");
+        out.textContent = "DROP";
         front.style.pointerEvents = "none";
         // keep the lip above everything the claw re-appends
         new MutationObserver(function () { if (svg.lastChild !== front) svg.append(front); }).observe(svg, { childList: true });
@@ -455,7 +471,7 @@
     }
     function printer(o, fresh) { return el("div.printer", {}, el("div.feed" + (fresh && !P.calm() ? ".fresh" : ""), {}, paperOf(o))); }
     function saveBtn(o, cls) { return el("button.btn" + cls, { disabled: !o, onclick: function () { P.receipt.preview(P.receipt.drawReceipt(o), "agay-mica-receipt-" + o.no + ".png", "Your ticket"); } }, P.icon("save"), "Save as PNG"); }
-    function attachBtn(o) { return el("button.btn", { disabled: !o, onclick: function () { P.save({ attach: true }); P.toast("Attached to diary"); P.go("log"); } }, P.icon("clip"), "Attach to diary"); }
+    function attachBtn(o) { return el("button.btn", { disabled: !o, onclick: function () { P.save({ attach: true }); P.audio.play("confirm"); P.toast("Attached to diary"); P.go("log"); } }, P.icon("clip"), "Attach to diary"); }
 
     function show(o, fresh) { // pocket: the last printed ticket
       P.clear(slot);
@@ -501,10 +517,12 @@
 
   /* =====================================================  04 SECRET.DESK  */
   function radioToy() {
-    var V = C.DESK.radio, on = false, dial, read, lamp, needle, hint, note, power, freq = 91.4;
+    var V = C.DESK.radio, on = false, dial, read, lamp, needle, hint, note, power, freq = 91.4, was = false;
     function closeness() { var d = Math.abs(freq - C.RADIO_SECRET_FREQ); return d <= .15 ? 1 : Math.max(0, 1 - d / 4) * .85; }
     function render() {
       var c = closeness(), locked = on && c === 1;
+      if (locked && !was) P.audio.play("lock");
+      was = locked;
       read.textContent = freq.toFixed(1); needle.style.left = (freq - 88) / 20 * 100 + "%";
       box.classList.toggle("on", on); box.classList.toggle("locked", locked);
       lamp.textContent = locked ? V.locked : on ? "SEARCHING" : "STANDBY";
@@ -512,7 +530,7 @@
       power.setAttribute("aria-pressed", String(on));
       dial.setAttribute("aria-valuetext", freq.toFixed(1) + " FM");
       if (on) P.audio.radioTune(c);
-      if (locked && !S.radio) { P.save({ radio: true }); P.audio.play("star"); P.motesFrom(box, 14); }
+      if (locked && !S.radio) { P.save({ radio: true }); P.motesFrom(box, 14); }
       note.hidden = !locked;
     }
     function setOn(v) { on = v; if (v) P.audio.radioOn(); else P.audio.radioOff(); render(); }
@@ -531,7 +549,7 @@
   }
 
   function foilToy() {
-    var V = C.DESK.foil, canvas, g, w = 0, h = 0, last = null, done = false, moved = 0, hint, reset;
+    var V = C.DESK.foil, canvas, g, w = 0, h = 0, last = null, done = false, moved = 0, speed = .4, at = 0, hint, reset;
     canvas = el("canvas", { "aria-label": "Scratch card. Press Enter to reveal.", role: "button", tabindex: 0 });
     var card = el("div.foilcard.brass", {}, el("div.foilnote", {}, el("span.label", {}, V.title), el("p", {}, V.note), el("span.sig", {}, C.MY_NAME)), canvas);
     hint = el("p.hint", {}, V.hint);
@@ -569,13 +587,15 @@
     function finish() {
       if (done) return;
       done = true; last = null; P.save({ foil: true }); canvas.classList.add("gone"); reset.hidden = false;
-      P.audio.play("prize"); P.motesFrom(card, 16);
+      P.audio.play("foil"); P.motesFrom(card, 16);
     }
     canvas.addEventListener("pointerdown", function (e) { if (done) return; paint(); try { canvas.setPointerCapture(e.pointerId); } catch (x) { /* fine */ } last = pos(e); rub(last, last); });
     canvas.addEventListener("pointermove", function (e) {
       if (!last || done) return;
-      var p = pos(e); moved += Math.hypot(p[0] - last[0], p[1] - last[1]); rub(last, p); last = p;
-      if (moved > 60) { moved = 0; P.audio.play("scratch"); check(); }
+      var p = pos(e), step = Math.hypot(p[0] - last[0], p[1] - last[1]), now = performance.now();
+      moved += step; speed += (Math.min(1, step / Math.max(4, now - at) / 1.6) - speed) * .4; at = now;
+      rub(last, p); last = p;
+      if (moved > 60) { moved = 0; P.audio.play("scratch", speed); check(); }
     });
     ["pointerup", "pointercancel"].forEach(function (n) { canvas.addEventListener(n, function () { if (last && !done) check(); last = null; }); });
     canvas.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); finish(); } });
@@ -596,7 +616,8 @@
     function loop(now) {
       var dt = Math.max(0, Math.min(.05, (now - prev) / 1000)); prev = now;
       pct = holding ? Math.min(100, pct + 38 * dt) : Math.max(0, pct - 30 * dt);
-      if (pct === 100 && !over) { over = true; holding = false; P.audio.play("overflow"); P.motesFrom(bear, 22); }
+      if (pct === 100 && !over) { over = true; holding = false; P.audio.emberOff(); P.audio.play("overflow"); P.motesFrom(bear, 22); }
+      if (holding) P.audio.emberTune(pct / 100);
       render();
       raf = !over && (holding || pct > 0) ? requestAnimationFrame(loop) : 0;
     }
@@ -604,13 +625,13 @@
       if (e.type === "keydown") { if ((e.key !== "Enter" && e.key !== " ") || e.repeat) return; e.preventDefault(); }
       if (over) { over = false; pct = 0; }
       if (holding) return;
-      holding = true; P.audio.play("ignite"); if (!raf) { prev = performance.now(); raf = requestAnimationFrame(loop); }
+      holding = true; P.audio.play("ignite"); P.audio.emberOn(); if (!raf) { prev = performance.now(); raf = requestAnimationFrame(loop); }
     }
-    function stop() { holding = false; }
+    function stop() { holding = false; P.audio.emberOff(); }
     btn = el("button.btn.accent.holdbtn", { onpointerdown: start, onpointerup: stop, onpointerleave: stop, onpointercancel: stop, onkeydown: start, onkeyup: stop,
       oncontextmenu: function (e) { e.preventDefault(); } }, P.icon("flame"), V.hold);
     var sub = el("p.hint");
-    var no = el("button.tiny", { onclick: function () { P.audio.play("whoosh"); turn(true); } }, V.no);
+    var no = el("button.tiny", { onclick: function () { P.audio.play("bonk"); turn(true); } }, V.no);
     face = el("div.face.front.brass", {}, el("h2", {}, V.question), bear, num, el("div.thermo", {}, el("i")), line, sub, btn, no);
     var back = el("div.face.rear.brass", { inert: true }, P.pic("keep-out", "A cardboard star that says keep out"),
       el("p.mono", {}, V.declined), el("h2", {}, V.declinedNote), el("button.btn", { onclick: function () { P.audio.play("whoosh"); turn(false); } }, V.back));

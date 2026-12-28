@@ -9,7 +9,7 @@
   var DEFAULTS = {
     theme: "oat", sound: true, affection: 0, props: [], polaroid: false, cards: [], hibiscus: false,
     drops: 0, picks: {}, receipt: null, receiptCount: 0, radio: false, foil: false, stamps: {}, crackle: true,
-    mood: "cozy", draft: "", attach: false, entries: [], deskView: ""
+    mood: "cozy", draft: "", attach: false, entries: [], deskView: "", soundMode: ""
   };
   var state = {};
   Object.keys(DEFAULTS).forEach(function (k) { state[k] = DEFAULTS[k]; });
@@ -76,6 +76,7 @@
     vinyl: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.8"/><path d="M12 12h.01"/><path d="M6.5 12A5.5 5.5 0 0 1 12 6.5"/>',
     log: '<path d="M6 4h11.5v16H6a1.5 1.5 0 0 1-1.5-1.5v-13A1.5 1.5 0 0 1 6 4Z"/><path d="M8 4v16"/><path d="M11 8.5h4M11 12h4"/><path d="M19.5 7v5"/>',
     sound: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15 9.3a4 4 0 0 1 0 5.4M17.5 7a7.5 7.5 0 0 1 0 10"/>',
+    soft: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M20.5 14.5a4.3 4.3 0 0 1-4.3-6.3 4.3 4.3 0 1 0 4.3 6.3Z"/>',
     mute: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="m15.5 9.5 5 5m0-5-5 5"/>',
     back: '<path d="M19 12H5.5m5.5-6-6 6 6 6"/>',
     left: '<path d="m14.5 5.5-6.5 6.5 6.5 6.5"/>',
