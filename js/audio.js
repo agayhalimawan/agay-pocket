@@ -1,11 +1,12 @@
-/* The sound of the atelier: wood, brass, paper, porcelain and warm bells, all synthesised here.
-   Nothing is downloaded unless SFX_OVERRIDES in config.js names a file. No recording is imitated.
+/* The sound of the atelier: wood, brass, paper, porcelain and warm bells.
+   Effects play from assets/sfx (made by tools/make_sfx.py and listed in SFX_OVERRIDES in config.js).
+   Until a file has loaded, or if it cannot, the synth version of that sound below plays instead.
 
    sound -> dry bus -----------------------> warmth -> body EQ -> silk EQ -> limiter -> master -> out
          -> send -> chamber reverb -> wet --^                                                       */
 (function () {
   "use strict";
-  var P = window.POCKET, C = window.POCKET_CONFIG, CFG = C.SOUND || {};
+  var P = window.POCKET, C = window.POCKET_CONFIG, DEFAULT_MODE = C.SOUND_DEFAULT_MODE || (C.SOUND || {}).defaultMode;
   var ctx = null, dry = null, send = null, wet = null, silk = null, master = null, white = null, pink = null;
   var A = (P.audio = {});
 
@@ -21,7 +22,7 @@
   var LEVELS = { full: { gain: .85, wet: 1, silk: -4 }, soft: { gain: .26, wet: .55, silk: -11 }, muted: { gain: 0, wet: 1, silk: -4 } };
   A.mode = function () {
     if (!P.state.sound) return "muted";
-    return (P.state.soundMode || CFG.defaultMode) === "soft" ? "soft" : "full";
+    return (P.state.soundMode || DEFAULT_MODE) === "soft" ? "soft" : "full";
   };
   function level() { return LEVELS[A.mode()]; }
   var applyMode = guard(function () {
@@ -34,10 +35,10 @@
   });
   A.setMode = function (m) {
     P.save(m === "muted" ? { sound: false } : { sound: true, soundMode: m === "soft" ? "soft" : "full" });
-    if (m !== "muted") A.unlock();
+    if (m !== "muted") { A.unlock(); loadSamples(); }
     applyMode();
   };
-  A.setSound = function (on) { A.setMode(on ? (P.state.soundMode || CFG.defaultMode || "full") : "muted"); };
+  A.setSound = function (on) { A.setMode(on ? (P.state.soundMode || DEFAULT_MODE || "full") : "muted"); };
 
   /* ---------- the room: built once, on the first touch ---------- */
   // About two seconds of a small wooden hall: three early reflections, then sparse stereo noise that darkens as it fades.
@@ -122,7 +123,7 @@
         reverb(send, wet); wet.connect(half);
       } catch (e) { send = wet = null; }
     } catch (e) { silk = null; send = wet = null; dry.disconnect(); dry.connect(master); }
-    buildNoise(); loadOverrides();
+    buildNoise();
   }
   A.unlock = guard(function () {
     if (!ctx) {
@@ -133,17 +134,59 @@
     if (ctx.state !== "running") { var p = ctx.resume(); if (p && p.catch) p.catch(function () {}); }
   });
 
-  /* ---------- optional samples: empty map, no requests ---------- */
-  var samples = {};
-  function loadOverrides() {
-    var map = C.SFX_OVERRIDES || {};
-    Object.keys(map).forEach(function (name) {
-      if (typeof map[name] !== "string" || map[name].indexOf("./") !== 0) return;
-      fetch(map[name]).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); })
-        .then(function (b) { return new Promise(function (ok, no) { ctx.decodeAudioData(b, ok, no); }); })
-        .then(function (b) { samples[name] = b; }).catch(function () { /* the synth version stays */ });
-    });
+  /* ---------- sound files ---------- */
+  // Decoded ahead of the first touch, so even the ribbon has its real sound. Each clip keeps the offset where
+  // it becomes audible, because MP3 decoders add a few silent milliseconds.
+  var samples = {}, loading = false, turn = {};
+  function clip(buf) {
+    var first = buf.length;
+    for (var c = 0; c < buf.numberOfChannels; c++) {
+      var d = buf.getChannelData(c);
+      for (var i = 0; i < first; i++) if (d[i] > .003 || d[i] < -.003) { first = i; break; }
+    }
+    return { buf: buf, skip: first < buf.length ? Math.max(0, first / buf.sampleRate - .002) : 0 };
   }
+  function fetchClip(dec, url) {
+    if (typeof url !== "string" || url.indexOf("./") !== 0) return Promise.reject();
+    return fetch(url).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); })
+      .then(function (b) { return new Promise(function (ok, no) { dec.decodeAudioData(b, ok, no); }); }).then(clip);
+  }
+  var loadSamples = guard(function () {
+    var map = C.SFX_OVERRIDES || {}, names = Object.keys(map), OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (loading || !names.length || !P.state.sound || !OAC || !window.fetch || location.protocol === "file:") return;
+    loading = true;
+    var dec = new OAC(1, 1, 44100), first = ["untie", "certificate", "tap", "seal"];
+    names.sort(function (a, b) { return (first.indexOf(b) >= 0) - (first.indexOf(a) >= 0); });
+    (function next() { // four at a time, so the pictures stay first in line
+      var some = names.splice(0, 4);
+      if (!some.length) return;
+      Promise.all(some.map(function (n) {
+        return Promise.all([].concat(map[n]).map(fetchClip.bind(null, dec))).then(function (list) { samples[n] = list; }, function () { /* the synth version stays */ });
+      })).then(next);
+    })();
+  });
+  A.loaded = function () { return Object.keys(samples); };
+  if (document.readyState === "complete") loadSamples(); else window.addEventListener("load", function () { setTimeout(loadSamples, 60); });
+
+  // [volume, share of the room, how much pitch may wander]
+  var MIX = {
+    tap: [1, .05, .03], confirm: [1, .12, .015], back: [1, .05, .02], theme: [1, .12, .02], untie: [1, .22, 0], welcome: [1, .4, 0], certificate: [1, .45, 0],
+    pat: [1, .4, 0], pour: [1, .22, .015], crunch: [1, .06, .04], slide: [1, .06, .03], latch: [1, .16, .015], drop: [1, .1, .01], grip: [1, .12, .02], slip: [1, .2, 0], flap: [1, .16, .015],
+    reveal: [1, .5, 0], stamp: [1, .12, .015], print: [1, .1, 0], lock: [1, .45, 0], scratch: [1, .06, .06], foil: [1, .5, 0], ignite: [1, .15, .03], overflow: [1, .45, 0],
+    bonk: [1, .03, .02], whoosh: [1, .14, .04], needle: [1, .05, .01], page: [1, .22, .015], puff: [1, .07, .04], seal: [1, .3, .01], star: [1, .4, 0], secret: [1, .7, 0]
+  };
+  function playSample(name, arg) {
+    var list = samples[name], m = MIX[name] || [1, .15, .02], vol = m[0], rate = m[2] ? vary(1, m[2]) : 1, pan = 0, i;
+    if (name === "pat") i = Math.min(list.length - 1, Math.floor((arg || 0) / 17));
+    else if (name === "reveal") i = Math.min(list.length - 1, /COLLECT|SECRET/i.test(arg) ? 2 : /RARE/i.test(arg) ? 1 : 0);
+    else { i = Math.floor(Math.random() * list.length); if (i === turn[name]) i = (i + 1) % list.length; turn[name] = i; }
+    if (name === "scratch") { arg = Math.max(.1, Math.min(1, arg || .4)); vol = .45 + .75 * arg; rate *= .88 + .24 * arg; pan = Math.random() * .4 - .2; }
+    else if (name === "star") rate = Math.pow(2, (STEPS[Math.min(4, arg || 0)] - 75) / 12);
+    else if (PANNED[name]) pan = arg || 0;
+    var s = ctx.createBufferSource(); s.buffer = list[i].buf; s.playbackRate.value = rate;
+    s.connect(ch(m[1], pan, vol)); s.start(0, list[i].skip);
+  }
+  var PANNED = { slide: 1, latch: 1, drop: 1, grip: 1, flap: 1 };
 
   /* ---------- instruments ---------- */
   function env(g, at, attack, dur, vol) {
@@ -212,6 +255,8 @@
   }
 
   /* ---------- the palette. Everything is tuned to E flat, like the turntable ---------- */
+  // Beats of the ticket printer in seconds. The paper moves on them, and tools/make_sfx.py renders them.
+  A.printTicks = [0, .09, .18, .27, .42, .51, .60, .69, .78, .93, 1.02, 1.11, 1.20, 1.35, 1.44, 1.53];
   var STEPS = [75, 77, 79, 82, 84, 87, 89];
   var SFX = {
     tap: function (t) { var o = ch(.05); wood(t, 330, .3, o); brass(t + .004, 2400, .13, o); },
@@ -248,9 +293,10 @@
     },
 
     slide: function (t, pan) { var o = ch(.06, pan); sine(vary(98, .015), t, .17, .1, o, .05, "triangle"); sine(vary(197, .015), t, .15, .035, o, .05); hiss(t, .1, .035, "bandpass", 700, 3, o, 0, .03); brass(t + .02, 1700, .035, o); },
+    latch: function (t, pan) { var o = ch(.18, pan); thud(t, 150, 62, .2, .4, o); brass(t, 1750, .32, o); brass(t + .075, 2300, .2, o); wood(t + .076, 290, .3, o); },
+    flap: function (t, pan) { var o = ch(.18, pan); thud(t, 150, 90, .18, .4, o); [.42, .56, .66].forEach(function (d, i) { wood(t + d, 255, .24 / (i + 1), o); brass(t + d, 860, .1 / (i + 1), o); }); },
     drop: function (t, pan) {
-      var o = ch(.18, pan); thud(t, 150, 62, .24, .5, o); brass(t, 1750, .32, o); brass(t + .055, 2300, .2, o); wood(t + .06, 290, .3, o);
-      sine(300, t + .12, .95, .055, ch(.12, pan), .1, "triangle", 125); hiss(t + .12, .95, .05, "bandpass", 900, 2, ch(.12, pan), 320, .12);
+      sine(300, t, .95, .055, ch(.12, pan), .1, "triangle", 125); hiss(t, .95, .05, "bandpass", 900, 2, ch(.12, pan), 320, .12);
     },
     grip: function (t, pan) { var o = ch(.12, pan); thud(t, 130, 74, .2, .42, o); hiss(t, .16, .16, "lowpass", 700, .7, o, 0, .01, pink); brass(t + .09, 1900, .16, o); },
     slip: function (t) { rhodes(62, t, .6, .12, ch(.2)); rhodes(58, t + .14, .8, .12, ch(.2)); thud(t + .3, 140, 80, .16, .3, ch(.1)); },
@@ -263,10 +309,10 @@
 
     stamp: function (t) { var o = ch(.12); thud(t, 135, 48, .26, .8, o); wood(t + .004, 290, .55, o); hiss(t + .012, .07, .42, "bandpass", 1800, .9, o); hiss(t + .15, .09, .06, "highpass", 2400, .7, o); bell(82, t + .2, 1.2, .045, ch(.5)); },
     print: function (t) {
-      for (var i = 0; i < 17; i++) { var o = ch(.05, i % 2 ? .12 : -.12); brass(t + i * .084, i % 4 ? 1950 : 1500, i % 4 ? .1 : .17, o); if (i % 4 === 0) wood(t + i * .084, 210, .13, o); }
-      hiss(t, 1.4, .025, "bandpass", 520, 2, ch(.04), 0, .05);
-      hiss(t + 1.48, .2, .2, "bandpass", 1700, .8, ch(.15, .2), 4200, .09);
-      [[1, .1], [2.76, .045], [5.4, .02]].forEach(function (p) { sine(hz(87) * p[0], t + 1.76, 2 / Math.sqrt(p[0]), p[1], ch(.5), .001); });
+      A.printTicks.forEach(function (at, i) { var o = ch(.05, i % 2 ? .12 : -.12), strong = [0, 4, 9, 13].indexOf(i) >= 0; brass(t + at, strong ? 1500 : 1950, strong ? .17 : .1, o); if (strong) wood(t + at, 210, .13, o); });
+      hiss(t, 1.55, .025, "bandpass", 520, 2, ch(.04), 0, .05);
+      hiss(t + 1.63, .2, .2, "bandpass", 1700, .8, ch(.15, .2), 4200, .09);
+      [[1, .1], [2.76, .045], [5.4, .02]].forEach(function (p) { sine(hz(87) * p[0], t + 1.9, 2 / Math.sqrt(p[0]), p[1], ch(.5), .001); });
     },
     lock: function (t) { chime([75, 82, 87], t, .1, 1.8, .07, .55); [51, 58, 62, 67].forEach(function (n, i) { rhodes(n, t + .18 + i * .03, 2.8, .09, ch(.4, i / 1.5 * .5 - .5)); }); },
     scratch: function (t, speed) { // grains of foil; faster hands are brighter and louder
@@ -308,9 +354,7 @@
     if (!P.state.sound) return;
     A.unlock();
     if (!ctx) return;
-    if (samples[name]) {
-      var s = ctx.createBufferSource(); s.buffer = samples[name]; s.connect(ch(.12, name === "slide" || name === "drop" || name === "grip" ? arg : 0)); s.start();
-    } else SFX[name](ctx.currentTime + .012, arg);
+    if (samples[name]) playSample(name, arg); else SFX[name](ctx.currentTime + .012, arg);
   });
 
   /* ---------- torch: embers and a chord that climb with the meter ---------- */

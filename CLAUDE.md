@@ -4,7 +4,7 @@ Zero-build static site. Must work from a GitHub Pages subpath, Netlify Drop, and
 
 ## Rules
 - Local URLs start with `./`. No leading `/`, no ES modules, no bundler, no runtime CDN. The one exception is the YouTube player on Side A, which must degrade to the synth fallback.
-- Script order (classic `defer`): config → asset-manifest → sprites → audio → receipt → games → atelier → app. Globals: `POCKET_CONFIG`, `POCKET_ASSETS`, `POCKET`.
+- Script order (classic `defer`): config → asset-manifest → sprites → motion → audio → receipt → games → claw → atelier → app. Globals: `POCKET_CONFIG`, `POCKET_ASSETS`, `POCKET`.
 - All copy lives in `js/config.js`. Config and user text reaches the DOM only as text nodes via `POCKET.el`. `POCKET.svg` is for constant markup only; there is no `innerHTML`.
 - `localStorage`, clipboard and audio calls stay inside `try/catch` (`POCKET.save`, `POCKET.copy`, `guard`).
 - Images go through `POCKET.pic(key)`, which uses the manifest and falls back to drawn SVG. Never hardcode an image path.
@@ -13,10 +13,11 @@ Zero-build static site. Must work from a GitHub Pages subpath, Netlify Drop, and
 
 - YouTube: the player stays visible and at least 200px tall, is never covered, and pauses on flip or when leaving the view. Keep `referrerpolicy` on the iframe (the page is `no-referrer`; without it YouTube shows error 153).
 - One music source at a time: `POCKET.video.pause()` and `POCKET.audio.songStop()`.
-- Saved state is `POCKET.state`. Add keys to `DEFAULTS` in `sprites.js`; never rename existing ones.
+- Saved state is `POCKET.state`. Add keys to `DEFAULTS` in `sprites.js`; never rename existing ones. A save whose `epoch` differs from `STATE_EPOCH` is backed up once and cleared. Never change `STATE_EPOCH` unless the user asks: it erases the recipient's progress.
 
 - Sounds: `POCKET.audio.play(name, arg)`, defined in `SFX` in `js/audio.js`. Route through `ch(roomAmount, pan)`, never straight to the master. Create panners only through `panner()` (older Safari has none). `state.sound` is on/off, `state.soundMode` is `full` or `soft`. Reduced motion does not change sound.
-- Never request a sample unless `SFX_OVERRIDES` names a local file.
+- Effects play from `assets/sfx/`, listed in `SFX_OVERRIDES`; the synth in `SFX` is the fallback, so keep both. Files are generated and checked by `tools/make_sfx.py`. Never request a sample that `SFX_OVERRIDES` does not name.
+- `A.printTicks` drives both the paper and the printer sound; it must equal `PRINT_TICKS` in `tools/make_sfx.py`.
 - Watch state with `POCKET.watch(fn)`; it runs after every `save`, and on `POCKET.notify()`.
 
 ## Laptop layout (900px and up)
@@ -28,7 +29,8 @@ Zero-build static site. Must work from a GitHub Pages subpath, Netlify Drop, and
 - Views register on `POCKET.views[id] = { build(root), enter(arg), leave() }`; the hash router in `app.js` drives them. `leave()` must stop loops and sounds.
 - Themes are CSS variables on `html[data-theme]`: oat, campfire, matcha. Small text uses `--label` or `--muted`, never `--brass` or `--accent` (contrast ≥ 4.5:1).
 - Paper objects (receipt, exhibition card, letter, QR ticket) keep cream stock and dark ink in every theme.
-- Motion uses `--ease` and must respect `prefers-reduced-motion`.
+- Motion uses `--ease` and must respect `prefers-reduced-motion`. Use `POCKET.motion` (`js/motion.js`): `loop` for canvas work (never a private `requestAnimationFrame`), `act`/`settle`/`squash` for springs, `microThump`, `stagger`, `burst`. Animate only transform, translate, scale, rotate, opacity and clip-path. `act` and `burst` do nothing under reduced motion, so state must never depend on them.
+- The claw machine is `js/claw.js`; `POCKET.views.box.state()` exposes its position and mode for tests.
 
 ## Check before shipping
-`for f in js/*.js; do node --check "$f"; done`, then open at 390×844, 360×800, 1280×720, 1366×768 and 1440×900 (wide and pocket) in all three themes: no console errors, 404s or horizontal scroll.
+`for f in js/*.js; do node --check "$f"; done`, then open at 390×844, 360×800, 1280×720, 1366×768 and 1440×900 (wide and pocket) in all three themes: no console errors, 404s or horizontal scroll. After touching sounds, run `python3 tools/make_sfx.py --check`.

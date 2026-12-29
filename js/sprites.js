@@ -6,21 +6,30 @@
 
   /* ---------- storage: one JSON blob, never throws ---------- */
   var KEY = "agay-mica-pocket:v1";
+  var BACKUP = "agay-mica-pocket:backup", EPOCH = String((window.POCKET_CONFIG || {}).STATE_EPOCH || "");
   var DEFAULTS = {
     theme: "oat", sound: true, affection: 0, props: [], polaroid: false, cards: [], hibiscus: false,
     drops: 0, picks: {}, receipt: null, receiptCount: 0, radio: false, foil: false, stamps: {}, crackle: true,
-    mood: "cozy", draft: "", attach: false, entries: [], deskView: "", soundMode: ""
+    mood: "cozy", draft: "", attach: false, entries: [], deskView: "", soundMode: "", epoch: ""
   };
   var state = {};
   Object.keys(DEFAULTS).forEach(function (k) { state[k] = DEFAULTS[k]; });
   try {
-    var saved = JSON.parse(localStorage.getItem(KEY) || "{}");
+    var raw = localStorage.getItem(KEY), saved = JSON.parse(raw || "{}") || {};
+    // A new STATE_EPOCH, or ?reset=1 on the link, starts over. The old save is kept once under BACKUP.
+    var asked = /[?&]reset=1(&|$)/.test(location.search);
+    if (raw && (asked || (EPOCH && saved.epoch !== EPOCH))) {
+      if ([].concat(saved.cards, saved.entries, saved.receipt).some(Boolean)) localStorage.setItem(BACKUP, raw);
+      localStorage.removeItem(KEY); saved = {};
+    }
+    if (asked) history.replaceState(null, "", location.pathname + location.search.replace(/([?&])reset=1(&|$)/, function (m, a, b) { return b ? a : ""; }) + location.hash);
     Object.keys(DEFAULTS).forEach(function (k) {
       var d = DEFAULTS[k], v = saved[k];
       if (v === undefined || v === null) return;
       if (d === null || (typeof v === typeof d && Array.isArray(v) === Array.isArray(d))) state[k] = v;
     });
   } catch (e) { /* private mode or damaged data: start fresh */ }
+  if (EPOCH) state.epoch = EPOCH;
   P.state = state;
   // Small state hook: watchers run after every save, and on P.notify() for things that are not saved.
   var watchers = [];
@@ -187,21 +196,6 @@
     return P.svg("0 0 200 36", bars, "barcode");
   };
 
-  // A few slow golden motes from a point on screen.
-  P.motes = function (x, y, count) {
-    if (P.calm() || !document.body.animate) return;
-    for (var i = 0; i < (count || 12); i++) {
-      var m = P.el("i.mote", { style: { left: x + "px", top: y + "px" } });
-      document.body.append(m);
-      var a = Math.random() * Math.PI * 2, r = 24 + Math.random() * 70;
-      var anim = m.animate([
-        { transform: "translate(0,0) scale(.4)", opacity: 0 },
-        { opacity: .9, offset: .25 },
-        { transform: "translate(" + Math.cos(a) * r + "px," + (Math.sin(a) * r * .6 - 70) + "px) scale(1)", opacity: 0 }
-      ], { duration: 1200 + Math.random() * 1100, delay: Math.random() * 220, easing: "cubic-bezier(.22,1,.36,1)", fill: "both" });
-      anim.onfinish = m.remove.bind(m);
-    }
-  };
   // Slow drifting dust for a scene. CSS animates it and hides it under reduced motion.
   P.dust = function (count) {
     var box = P.el("div.dust", { "aria-hidden": "true" });
@@ -215,9 +209,5 @@
       st.animationDuration = 13 + Math.random() * 12 + "s"; st.animationDelay = -Math.random() * 25 + "s";
     }
     return box;
-  };
-  P.motesFrom = function (node, count) {
-    var r = node.getBoundingClientRect();
-    P.motes(r.left + r.width / 2, r.top + r.height / 2, count);
   };
 })();

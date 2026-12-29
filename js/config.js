@@ -281,7 +281,6 @@ window.POCKET_CONFIG = {
 
   // Sound. The mode is only the starting point; the speaker button remembers what the visitor picks.
   SOUND: { defaultMode: "full", full: "ATELIER FULL", soft: "SOFT NIGHT", muted: "MUTED" },
-  SFX_OVERRIDES: {},                      // optional own samples, e.g. { stamp: "./assets/sfx/stamp.mp3" }; see README
 
   // Short labels and lines for the finishing touches
   EXTRAS: {
@@ -301,5 +300,52 @@ window.POCKET_CONFIG = {
       "simpan satu hal lucu hari ini, nanti ceritain ke aku.",
       "you're doing fine. serius, aku perhatiin."
     ]
+  },
+
+  // ---------------------------------------------------------------------------
+  // Naikkan nilai ini HANYA saat kamu ingin mereset seluruh progres tes lokal (capitan, chat, stamp).
+  // PERINGATAN: JANGAN UBAH lagi setelah link resmi dikirim ke Mica, supaya datanya tidak terhapus!
+  // Untuk mereset satu perangkat saja, buka link dengan ?reset=1 (jangan kirim link itu ke Mica).
+  STATE_EPOCH: "2026-12-29-v4-3d",
+  // ---------------------------------------------------------------------------
+
+  SOUND_DEFAULT_MODE: "full",             // "full" or "soft", until the visitor picks one
+  MOTION_INTENSITY: "full",               // "full" or "soft" (smaller tilts, fewer particles)
+
+  // Sound files, all made by tools/make_sfx.py. A list means variations of one sound.
+  // Remove a line (or the file) and the built-in synth plays that sound instead.
+  SFX_OVERRIDES: {
+    tap: ["./assets/sfx/tap-1.mp3", "./assets/sfx/tap-2.mp3", "./assets/sfx/tap-3.mp3"],
+    confirm: "./assets/sfx/confirm.mp3",
+    back: "./assets/sfx/back.mp3",
+    theme: "./assets/sfx/theme.mp3",
+    untie: "./assets/sfx/untie.mp3",
+    welcome: "./assets/sfx/welcome.mp3",
+    certificate: "./assets/sfx/certificate.mp3",
+    pat: ["./assets/sfx/pat-1.mp3", "./assets/sfx/pat-2.mp3", "./assets/sfx/pat-3.mp3", "./assets/sfx/pat-4.mp3", "./assets/sfx/pat-5.mp3", "./assets/sfx/pat-6.mp3"],
+    pour: "./assets/sfx/pour.mp3",
+    crunch: "./assets/sfx/crunch.mp3",
+    slide: ["./assets/sfx/slide-1.mp3", "./assets/sfx/slide-2.mp3"],
+    latch: "./assets/sfx/latch.mp3",
+    drop: "./assets/sfx/drop.mp3",
+    grip: "./assets/sfx/grip.mp3",
+    slip: "./assets/sfx/slip.mp3",
+    flap: "./assets/sfx/flap.mp3",
+    reveal: ["./assets/sfx/reveal-1.mp3", "./assets/sfx/reveal-2.mp3", "./assets/sfx/reveal-3.mp3"],
+    stamp: "./assets/sfx/stamp.mp3",
+    print: "./assets/sfx/print.mp3",
+    lock: "./assets/sfx/lock.mp3",
+    scratch: ["./assets/sfx/scratch-1.mp3", "./assets/sfx/scratch-2.mp3", "./assets/sfx/scratch-3.mp3"],
+    foil: "./assets/sfx/foil.mp3",
+    ignite: "./assets/sfx/ignite.mp3",
+    overflow: "./assets/sfx/overflow.mp3",
+    bonk: "./assets/sfx/bonk.mp3",
+    whoosh: "./assets/sfx/whoosh.mp3",
+    needle: "./assets/sfx/needle.mp3",
+    page: "./assets/sfx/page.mp3",
+    puff: "./assets/sfx/puff.mp3",
+    seal: "./assets/sfx/seal.mp3",
+    star: "./assets/sfx/star.mp3",
+    secret: "./assets/sfx/secret.mp3"
   }
 };

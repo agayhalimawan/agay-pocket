@@ -48,12 +48,12 @@
       disc.classList.toggle("on", video || amb);
     }
     // On 01 BEAR the big window has the bear, so the wing shows the hour and a note instead
-    var X = C.EXTRAS || {}, time = el("time.status-time"), sky = el("span.label"), day = el("span.status-day"), daily = el("p.status-note");
-    var status = el("div.status-card.brass", {}, el("div.porthole", {}, el("i.sun"), el("i.stars"), P.svg("0 0 400 120", '<path d="M0 120V84q40-22 84-8 40-40 92-14 52-34 100 2 62-26 124 12v44z"/>', "hills")),
+    var X = C.EXTRAS || {}, hh = el("span"), mm = el("span"), time = el("time.status-time", {}, hh, el("i.colon", {}, ":"), mm), sky = el("span.label"), day = el("span.status-day"), daily = el("p.status-note");
+    var status = el("div.status-card.brass", {}, el("div.porthole", {}, el("i.sun"), el("i.stars"), el("i.stars.late"), P.svg("0 0 400 120", '<path d="M0 120V84q40-22 84-8 40-40 92-14 52-34 100 2 62-26 124 12v44z"/>', "hills")),
       time, el("div.status-line", {}, sky, day), el("i.rule"), el("span.label", {}, X.dailyTitle), daily);
     function tick() {
       var d = new Date(), two = function (n) { return (n < 10 ? "0" : "") + n; }, p = P.phase(), notes = X.daily || [];
-      time.textContent = two(d.getHours()) + ":" + two(d.getMinutes()); status.setAttribute("data-phase", p);
+      hh.textContent = two(d.getHours()); mm.textContent = two(d.getMinutes()); status.setAttribute("data-phase", p);
       sky.textContent = C.BEAR.phases[p]; day.textContent = P.receipt.when(d.getTime()).slice(0, 10);
       if (notes.length) daily.textContent = notes[Math.floor((d.getTime() / 6e4 - d.getTimezoneOffset()) / 1440) % notes.length];
       bear.sky();

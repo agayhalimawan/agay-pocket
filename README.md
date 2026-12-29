@@ -49,17 +49,21 @@ Mau ambience-nya memakai MP3 sendiri? Lihat `assets/audio/README.txt`.
 
 ## Efek suara
 
-Semua efek suara dibuat langsung di browser (Web Audio), jadi tidak ada file yang diunduh. Tombol speaker membuka tiga pilihan: `ATELIER FULL`, `SOFT NIGHT` dan `MUTED`. Pilihan terakhir diingat.
+Semua efek suara dibuat sendiri dengan physical modeling (kayu, kuningan, kertas, porselen), jadi tidak ada yang perlu dicari atau dilisensi. Hasilnya ada di `assets/sfx/`. Tombol speaker membuka tiga pilihan: `ATELIER FULL`, `SOFT NIGHT` dan `MUTED`. Pilihan terakhir diingat; pilihan awalnya `SOUND_DEFAULT_MODE`.
 
-Mau pakai sampel sendiri? Taruh filenya di `assets/sfx/`, lalu isi `SFX_OVERRIDES` di `js/config.js`:
+- Buat ulang semua suara: `pip install numpy scipy`, pasang `ffmpeg`, lalu `python3 tools/make_sfx.py`. Cek saja tanpa membuat ulang: tambahkan `--check`.
+- Ganti satu suara: timpa filenya, atau ubah path di `SFX_OVERRIDES` (paling bawah `js/config.js`). Hanya path lokal `./` yang dibaca.
+- File hilang atau gagal dimuat? Versi synth bawaan otomatis dipakai.
 
-```js
-SFX_OVERRIDES: { stamp: "./assets/sfx/stamp.mp3", needle: "./assets/sfx/needle.mp3" }
-```
+## Gerakan
 
-- Nama yang bisa diganti ada di objek `SFX` di `js/audio.js` (misalnya `tap`, `untie`, `reveal`, `print`, `secret`).
-- Hanya path lokal `./` yang dibaca. Kalau kosong, tidak ada request. Kalau file gagal dimuat, suara bawaan tetap dipakai.
-- Pakai rekaman sendiri atau yang jelas berlisensi CC0 (misalnya filter "Creative Commons 0" di Freesound). Unduh dan simpan di repo, jangan hotlink. MP3 atau M4A paling aman untuk iPhone.
+`MOTION_INTENSITY: "soft"` di `js/config.js` mengecilkan kemiringan kartu dan jumlah partikel. Kalau HP-nya memakai "Reduce Motion", semua gerakan jadi fade tenang dan semua fitur tetap jalan.
+
+## Reset data tes
+
+- **Satu perangkat:** buka link dengan `?reset=1` di belakangnya. Jangan kirim link itu ke Mica.
+- **Semua perangkat:** ganti nilai `STATE_EPOCH` di `js/config.js`. **Jangan diubah lagi setelah link dikirim ke Mica**, karena progresnya ikut terhapus.
+- Sebelum menghapus, simpanan terakhir disalin ke `localStorage` dengan nama `agay-mica-pocket:backup` di browser itu.
 
 ## Catatan
 
